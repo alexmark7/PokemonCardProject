@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+
+
+<HBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="627.0" prefWidth="1057.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+   <children>
+      <VBox prefHeight="511.0" prefWidth="685.0">
+         <children>
+            <HBox prefHeight="634.0" prefWidth="686.0">
+               <children>
+                  <FlowPane prefHeight="416.0" prefWidth="677.0">
+                     <children>
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                        <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                     </children>
+                  </FlowPane>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER" prefHeight="47.0" prefWidth="701.0">
+               <children>
+                  <ButtonBar prefHeight="40.0" prefWidth="200.0">
+                    <buttons>
+                      <Button mnemonicParsing="false" text="1" />
+                        <Button mnemonicParsing="false" text="2" />
+                        <Button mnemonicParsing="false" text="3" />
+                        <Button mnemonicParsing="false" text="4" />
+                        <Button mnemonicParsing="false" text="5" />
+                        <Button mnemonicParsing="false" text="20" />
+                    </buttons>
+                  </ButtonBar>
+                  <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <HBox prefHeight="100.0" prefWidth="200.0">
+         <children>
+            <VBox prefHeight="511.0" prefWidth="152.0">
+               <children>
+                  <TextField text="Search" />
+                  <Label text="Expansion/set" />
+                  <ComboBox prefWidth="150.0" promptText="Set" />
+                  <Label text="HP" />
+                  <Slider max="400.0" showTickLabels="true" />
+                  <Label text="Serie" />
+                  <ComboBox prefWidth="150.0" promptText="Series" />
+                  <Label text="Rarity" />
+                  <ComboBox prefWidth="150.0" promptText="Rarity" />
+                  <Label text="Evo Stage" />
+                  <ComboBox prefWidth="150.0" />
+                  <Label text="Retreat cost" />
+                  <ComboBox prefWidth="150.0" />
+                  <RadioButton mnemonicParsing="false" text="Collected" />
+                  <RadioButton mnemonicParsing="false" text="Uncollected" />
+                  <RadioButton mnemonicParsing="false" text="All" />
+                  <Label text="Card number" />
+                  <ButtonBar prefHeight="40.0" prefWidth="200.0">
+                    <buttons>
+                        <TextField text="#" />
+                        <Text strokeType="OUTSIDE" strokeWidth="0.0" text="―" />
+                        <TextField text="#" />
+                    </buttons>
+                  </ButtonBar>
+                  <HBox prefHeight="100.0" prefWidth="200.0">
+                     <children>
+                        <ButtonBar prefHeight="40.0" prefWidth="200.0">
+                          <buttons>
+                            <Button mnemonicParsing="false" text="Button" />
+                              <Button mnemonicParsing="false" text="Button" />
+                          </buttons>
+                        </ButtonBar>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <VBox prefHeight="530.0" prefWidth="39.0">
+               <children>
+                  <Label text="Types" />
+                  <Button mnemonicParsing="false" text="colourless" />
+                  <Button mnemonicParsing="false" text="2" />
+                  <Button mnemonicParsing="false" text="3" />
+                  <Button mnemonicParsing="false" text="4" />
+                  <Button mnemonicParsing="false" text="5" />
+                  <Button mnemonicParsing="false" text="6" />
+                  <Button mnemonicParsing="false" text="7" />
+                  <Button mnemonicParsing="false" text="8" />
+                  <Button mnemonicParsing="false" text="9" />
+                  <Button mnemonicParsing="false" text="10" />
+                  <Button mnemonicParsing="false" text="11" />
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+   </children>
+</HBox>
