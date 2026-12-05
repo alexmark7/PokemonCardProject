@@ -67,15 +67,15 @@
                         <Label id="expansionLabel" text="Expansion/set" />
                         <ComboBox fx:id="expansionFilter" prefWidth="150.0" />
                         <Label id="hpLabel" text="HP" />
-                        <Slider id="hpSlider" max="400.0" showTickLabels="true" />
+                        <Slider fx:id="hpSlider" showTickLabels="true" />
                         <Label id="seriesLabel" text="Serie" />
-                        <ComboBox id="seriesFilter" prefWidth="150.0" promptText="Series" />
+                        <ComboBox fx:id="seriesFilter" prefWidth="150.0" />
                         <Label id="rarityLabel" text="Rarity" />
-                        <ComboBox id="rarityFilter" prefWidth="150.0" promptText="Rarity" />
+                        <ComboBox fx:id="rarityFilter" prefWidth="150.0" />
                         <Label id="evolutionStageLabel" text="Evo Stage" />
-                        <ComboBox id="evolutionStageFilter" prefWidth="150.0" />
+                        <ComboBox fx:id="evolutionStageFilter" prefWidth="150.0" />
                         <Label id="retreatCostLabel" text="Retreat cost" />
-                        <ComboBox id="retreatCostFilter" prefWidth="150.0" />
+                        <ComboBox fx:id="retreatCostFilter" prefWidth="150.0" />
 
                         <!-- Collection status -->
                         <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected" />
