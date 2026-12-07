@@ -24,6 +24,8 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.control.Button;
+import javafx.scene.layout.HBox;
 import pokemon.card.CardCatalogue;
 import pokemon.card.CardDetails;
 import pokemon.card.EvolutionStage;
@@ -101,12 +103,28 @@ public class PokemonUIController {
 
     private List<ToggleButton> typeButtons;
     private List<CardDetails> gridCards = List.of();
+    @FXML
+    private HBox pageButtons;
+
+    private int currentPage = 1;
+    private int displayedStartIndex = -1;
+
     private final List<ImageView> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
 
     // Initialize the card grid, HP label, and type controls after JavaFX loads the screen.
     @FXML
     private void initialize() {
+        for (var child : pageButtons.getChildren()) {
+            Button button = (Button) child;
+            int page = Integer.parseInt(button.getText());
+
+            button.setOnAction(event -> {
+                currentPage = page;
+                updateCardGrid();
+            });
+        }
+
         // The smallest window has room for two rows of three full-size cards.
         cardGrid.setMinSize(
                 MIN_CARD_COLUMNS * CARD_WIDTH + (MIN_CARD_COLUMNS - 1) * cardGrid.getHgap(),
@@ -231,7 +249,27 @@ public class PokemonUIController {
         int columns = (int) ((width + columnGap) / (CARD_WIDTH + columnGap));
         int rows = (int) ((height + rowGap) / (CARD_HEIGHT + rowGap));
         long availableSlots = (long) columns * rows;
-        int cardCount = (int) Math.min(availableSlots, gridCards.size());
+        int cardsPerPage = (int) availableSlots;
+        int pageCount = cardsPerPage == 0 || gridCards.isEmpty()
+                ? 0
+                : 1 + (gridCards.size() - 1) / cardsPerPage;
+
+        currentPage = Math.min(currentPage, Math.max(1, pageCount));
+
+        for (var child : pageButtons.getChildren()) {
+            Button button = (Button) child;
+            int page = Integer.parseInt(button.getText());
+            button.setDisable(page > pageCount || page == currentPage);
+        }
+
+        int startIndex = (currentPage - 1) * cardsPerPage;
+        int cardCount = Math.min(cardsPerPage, gridCards.size() - startIndex);
+
+        if (displayedStartIndex != startIndex) {
+            displayedStartIndex = startIndex;
+            cardThumbnails.clear();
+            cardGrid.getChildren().clear();
+        }
         if (cardCount == 0) {
             cardGrid.getChildren().clear();
             return;
@@ -259,7 +297,7 @@ public class PokemonUIController {
             int index = cardThumbnails.size();
             ImageView thumbnail = new ImageView();
             thumbnail.getStyleClass().add("card-thumbnail"); // Enables the hover animation.
-            setCardPicture(thumbnail, gridCards.get(index));
+            setCardPicture(thumbnail, gridCards.get(startIndex + index));
             cardThumbnails.add(thumbnail);
         }
         // Place cards left to right, filling each row before starting the next.

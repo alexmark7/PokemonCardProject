@@ -37,7 +37,7 @@
 
         <!-- Buttons below the card grid. -->
         <HBox id="pageControls" alignment="CENTER" spacing="8.0" minHeight="-Infinity">
-            <HBox id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
+            <HBox fx:id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
                 <Button id="page1Button" mnemonicParsing="false" text="1"
                         maxWidth="Infinity" HBox.hgrow="ALWAYS" />
                 <Button id="page2Button" mnemonicParsing="false" text="2"
