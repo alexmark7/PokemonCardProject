@@ -1,0 +1,38 @@
+.button {
+    -button-edge: #b86173;
+    -button-fill: #fff5f5;
+    -fx-background-color: -button-edge, -button-fill;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: #76182c;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -button-fill: #f9dbe1;
+}
+
+.button:pressed,
+.button:armed {
+    -button-edge: #76182c;
+    -button-fill: #922039;
+    -fx-text-fill: #ffffff;
+}
+
+.button:focused {
+    -fx-background-color: #233857, #ffffff, -button-fill;
+    -fx-background-insets: -2, 0, 1;
+    -fx-background-radius: 8, 6, 5;
+}
+
+.button:disabled {
+    -button-edge: #c9bfc4;
+    -button-fill: #f1edef;
+    -fx-text-fill: #685c63;
+    -fx-opacity: 1;
+    -fx-cursor: default;
+}
+
+#searchField:focused {
+    -fx-prompt-text-fill: transparent;
+}

@@ -2,10 +2,12 @@ package pokemon.card;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 
 // Holds all the cards we loaded
 public class CardCatalogue {
@@ -49,6 +51,71 @@ public class CardCatalogue {
 
         return expansions;
     }
+
+    // Collects the dropdown choices and highest Pokémon HP from the loaded cards.
+    public MenuChoicesAndMaxHp collectMenuChoicesAndMaxHp() {
+
+        List<Expansion> expansions = getExpansions();
+        int maxHp = 0;
+
+        // TreeSet keeps each choice once and sorts the choices.
+        // EnumSet holds values from one enum. Here, it holds evolution stages.
+        // noneOf starts with an empty set, and stages keep their defined order.
+        Set<String> series = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        Set<String> rarities = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        Set<EvolutionStage> stages = EnumSet.noneOf(EvolutionStage.class);
+        Set<Integer> retreatCosts = new TreeSet<>();
+
+        for (CardDetails card : cards) {
+
+            boolean isPokemon = card.getCategory() == Category.POKEMON;
+            Integer hp = card.getHp();
+
+            if (isPokemon && hp != null) {
+                maxHp = Math.max(maxHp, hp);
+            }
+
+            String cardSeries = card.getSeries();
+            if (cardSeries != null && !cardSeries.isBlank()) {
+                series.add(cardSeries);
+            }
+
+            String rarity = card.getRarity();
+            if (rarity != null && !rarity.isBlank()) {
+                rarities.add(rarity);
+            }
+
+            if (isPokemon) {
+                EvolutionStage stage = card.getEvolutionStage();
+                if (stage != null) {
+                    stages.add(stage);
+                }
+
+                Integer retreatCost = card.getRetreatCost();
+                if (retreatCost != null) {
+                    retreatCosts.add(retreatCost);
+                }
+            }
+        }
+
+        return new MenuChoicesAndMaxHp(
+                List.copyOf(expansions),
+                maxHp,
+                List.copyOf(series),
+                List.copyOf(rarities),
+                List.copyOf(stages),
+                List.copyOf(retreatCosts)
+        );
+    }
+
+    public record MenuChoicesAndMaxHp(
+            List<Expansion> expansions,
+            int maxHp,
+            List<String> series,
+            List<String> rarities,
+            List<EvolutionStage> evolutionStages,
+            List<Integer> retreatCosts
+    ) {}
 
     public static ArrayList<CardDetails> sortCards(
             List<CardDetails> cards,

@@ -1,67 +1,90 @@
 package pokemon.ui;
 
 import javafx.application.Application;
+import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
-import javafx.stage.Screen;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Slider;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import pokemon.card.CardCatalogue;
+import pokemon.card.EvolutionStage;
+import pokemon.card.Expansion;
 import pokemon.file.CardFileReader;
 
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.List;
 
 public class JavaFXUI extends Application {
 
+    @FXML
+    private ComboBox<Expansion> expansionFilter;
+
+    @FXML
+    private Slider hpSlider;
+
+    @FXML
+    private ComboBox<String> seriesFilter;
+
+    @FXML
+    private ComboBox<String> rarityFilter;
+
+    @FXML
+    private ComboBox<EvolutionStage> evolutionStageFilter;
+
+    @FXML
+    private ComboBox<Integer> retreatCostFilter;
+
     private CardCatalogue catalogue;
 
-    // Load the CSV before start() opens the catalogue window.
+    // Read the card file before opening the window.
     @Override
     public void init() {
         catalogue = CardFileReader.load("data/cards.csv");
     }
 
-    // Creates and opens the catalogue window.
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws IOException {
+        URL view = JavaFXUI.class.getResource("PokemonUI.fxml");
+        if (view == null) {
+            view = Path.of("src/pokemon/ui/PokemonUI.fxml").toUri().toURL();
+        }
 
-        stage.setTitle("Pokémon Card Catalogue");
+        FXMLLoader loader = new FXMLLoader(view);
+        loader.setController(this);
+        Parent root = loader.load();
+        populateFilters();
 
-        var screen = Screen.getPrimary().getVisualBounds();
-        double width = Math.min(1400, screen.getWidth() * 0.95);
-        double height = Math.min(900, screen.getHeight() * 0.9);
-
-        stage.setScene(new Scene(createView(catalogue), width, height));
-        stage.setMinWidth(400);
-        stage.setMinHeight(300);
+        stage.setTitle("Pokémon");
+        stage.setScene(new Scene(root));
         stage.show();
-    }
 
-    // Loads the Scene Builder layout for an existing catalogue. Call this on the JavaFX application thread.
-    public BorderPane createView(CardCatalogue catalogue) {
-
-        try {
-            FXMLLoader loader = new FXMLLoader(locateView());
-            BorderPane root = loader.load();
-            CatalogueController controller = loader.getController();
-            controller.setCatalogue(catalogue);
-            return root;
-        } catch (IOException exception) {
-            throw new IllegalStateException("Unable to load catalogue-view.fxml", exception);
+        // Measure the dropdown once so opening it does not have to check every set name.
+        if (expansionFilter.getSkin() instanceof ComboBoxListViewSkin<?> skin
+                && skin.getPopupContent() instanceof Region popup) {
+            popup.setPrefWidth(popup.prefWidth(-1));
         }
     }
 
-    // Prefer the copy beside the compiled classes, then fall back to the source tree.
-    private static URL locateView() throws IOException {
+    private void populateFilters() {
+        CardCatalogue.MenuChoicesAndMaxHp options = catalogue.collectMenuChoicesAndMaxHp();
+        setChoices(expansionFilter, options.expansions());
+        hpSlider.setMax(options.maxHp());
+        hpSlider.setDisable(options.maxHp() == 0);
+        setChoices(seriesFilter, options.series());
+        setChoices(rarityFilter, options.rarities());
+        setChoices(evolutionStageFilter, options.evolutionStages());
+        setChoices(retreatCostFilter, options.retreatCosts());
+    }
 
-        URL resource = JavaFXUI.class.getResource("catalogue-view.fxml");
-
-        if (resource != null) {
-            return resource;
-        }
-
-        return Path.of("src/pokemon/ui/catalogue-view.fxml").toUri().toURL();
+    private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
+        menu.getItems().setAll(choices);
+        // A blank option lets the user clear the selection.
+        menu.getItems().addFirst(null);
     }
 }
