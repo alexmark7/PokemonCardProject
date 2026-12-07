@@ -12,7 +12,6 @@ import pokemon.card.CardCatalogue;
 import pokemon.file.CardFileReader;
 
 import java.io.IOException;
-import java.net.URL;
 import java.nio.file.Path;
 
 public class JavaFXUI extends Application {
@@ -28,14 +27,14 @@ public class JavaFXUI extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         // Build the screen from FXML and give it the cards we already loaded.
-        FXMLLoader loader = new FXMLLoader(findResource("PokemonUI.fxml"));
+        FXMLLoader loader = new FXMLLoader(Path.of("src/pokemon/ui/PokemonUI.fxml").toUri().toURL());
         Region root = loader.load();
         PokemonUIController controller = loader.getController();
         controller.setCatalogue(catalogue);
 
-        stage.setTitle("Pokémon");
+        stage.setTitle("Pokémon Collector");
         // Set the Poké Ball icon for the window and taskbar.
-        stage.getIcons().add(new Image(findResource("app-icon.png").toExternalForm()));
+        stage.getIcons().add(new Image(Path.of("data/app-icon.png").toUri().toString()));
 
         Scene scene = new Scene(root);
         stage.setScene(scene);
@@ -67,14 +66,5 @@ public class JavaFXUI extends Application {
         scene.heightProperty().addListener(windowResized);
         stage.show();
         Platform.runLater(updateMinimumSize);
-    }
-
-    // Look next to the app first, then in src when running from the project folder.
-    private static URL findResource(String filename) throws IOException {
-        URL resource = JavaFXUI.class.getResource(filename);
-        if (resource != null) {
-            return resource;
-        }
-        return Path.of("src/pokemon/ui", filename).toUri().toURL();
     }
 }

@@ -35,11 +35,15 @@ public class CardFilter {
 
     public boolean matches(CardDetails card) {
 
-        // Name
-        if (name != null && !name.isEmpty()
-                && !card.getName().toLowerCase(Locale.ROOT)
-                .contains(name.toLowerCase(Locale.ROOT))) {
-            return false;
+        // Search
+        if (name != null && !name.isBlank()) {
+            String query = name.trim().toLowerCase(Locale.ROOT);
+            boolean matchesName = card.getName().toLowerCase(Locale.ROOT).contains(query);
+            boolean matchesNumber = card.getNumber().toLowerCase(Locale.ROOT).contains(query);
+
+            if (!matchesName && !matchesNumber){
+                return false;
+            }
         }
 
         // Evolution stage
@@ -71,10 +75,12 @@ public class CardFilter {
             return false;
         }
 
+        // Series
         if (series != null && !series.equalsIgnoreCase(card.getSeries())) {
             return false;
         }
 
+        // Rarity
         if (rarity != null && !rarity.equalsIgnoreCase(card.getRarity())) {
             return false;
         }

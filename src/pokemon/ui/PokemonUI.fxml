@@ -18,48 +18,35 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<HBox fx:id="pokemonView" spacing="16.0"
-      stylesheets="@stylesheet.css"
-      xmlns="http://javafx.com/javafx/26"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="pokemon.ui.PokemonUIController">
+<HBox fx:id="pokemonView" spacing="16.0" stylesheets="@stylesheet.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pokemon.ui.PokemonUIController">
 
     <padding>
-        <Insets top="14.0" right="14.0" bottom="14.0" left="14.0" />
+        <Insets bottom="14.0" left="14.0" right="14.0" top="14.0" />
     </padding>
 
     <!-- Left side: the card grid and page buttons. -->
     <VBox id="catalogueColumn" spacing="12.0" HBox.hgrow="ALWAYS">
-        <HBox id="cardDisplay" VBox.vgrow="ALWAYS">
-            <GridPane fx:id="cardGrid" alignment="CENTER" hgap="12.0" vgap="12.0" HBox.hgrow="ALWAYS"
-                      prefWidth="650.0" />
+        <HBox id="cardDisplay" styleClass="filter-box" VBox.vgrow="ALWAYS">
+            <GridPane fx:id="cardGrid" alignment="CENTER" hgap="12.0" prefWidth="650.0" vgap="12.0" HBox.hgrow="ALWAYS" />
         </HBox>
 
         <!-- Buttons below the card grid. -->
-        <HBox id="pageControls" alignment="CENTER" spacing="8.0" minHeight="-Infinity">
+        <HBox id="pageControls" alignment="CENTER" minHeight="-Infinity" spacing="8.0">
             <HBox id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
-                <Button id="page1Button" mnemonicParsing="false" text="1"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="page2Button" mnemonicParsing="false" text="2"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="page3Button" mnemonicParsing="false" text="3"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="page4Button" mnemonicParsing="false" text="4"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="page5Button" mnemonicParsing="false" text="5"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="page20Button" mnemonicParsing="false" text="20"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page1Button" maxWidth="Infinity" mnemonicParsing="false" text="1" HBox.hgrow="ALWAYS" />
+                <Button id="page2Button" maxWidth="Infinity" mnemonicParsing="false" text="2" HBox.hgrow="ALWAYS" />
+                <Button id="page3Button" maxWidth="Infinity" mnemonicParsing="false" text="3" HBox.hgrow="ALWAYS" />
+                <Button id="page4Button" maxWidth="Infinity" mnemonicParsing="false" text="4" HBox.hgrow="ALWAYS" />
+                <Button id="page5Button" maxWidth="Infinity" mnemonicParsing="false" text="5" HBox.hgrow="ALWAYS" />
+                <Button id="page20Button" maxWidth="Infinity" mnemonicParsing="false" text="20" HBox.hgrow="ALWAYS" />
             </HBox>
-            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER"
-                    graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
+            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
         </HBox>
     </VBox>
 
     <!-- Right side: search, filters, and type buttons. -->
-    <HBox id="filtersPanel" spacing="12.0">
-        <VBox id="filterColumn" spacing="7.0" minWidth="174.0" prefWidth="220.0"
-              minHeight="-Infinity" HBox.hgrow="ALWAYS">
+    <HBox id="filtersPanel" spacing="12.0" styleClass="filters-panel">
+        <VBox id="filterColumn" minHeight="-Infinity" minWidth="174.0" prefWidth="220.0" spacing="7.0" HBox.hgrow="ALWAYS">
             <VBox styleClass="filter-box">
                 <Label text="Search" />
                 <TextField fx:id="searchField" promptText="Search" />
@@ -74,10 +61,8 @@
                 <Label fx:id="hpLabel" text="HP: 0" />
                 <Slider fx:id="hpSlider" />
                 <AnchorPane fx:id="hpTickLabels">
-                    <Label text="0" styleClass="hp-tick"
-                           AnchorPane.leftAnchor="0.0" />
-                    <Label fx:id="maxHpTick" styleClass="hp-tick"
-                           AnchorPane.rightAnchor="0.0" />
+                    <Label styleClass="hp-tick" text="0" AnchorPane.leftAnchor="0.0" />
+                    <Label fx:id="maxHpTick" styleClass="hp-tick" AnchorPane.rightAnchor="0.0" />
                 </AnchorPane>
             </VBox>
             <VBox styleClass="filter-box">
@@ -96,20 +81,15 @@
                 <Label id="retreatCostLabel" text="Retreat cost" />
                 <ComboBox fx:id="retreatCostFilter" maxWidth="Infinity" />
             </VBox>
-
-            <!-- Put these in one group so only one can be selected. -->
-            <fx:define>
-                <ToggleGroup fx:id="collectionStatusGroup" />
-            </fx:define>
             <VBox styleClass="filter-box">
                 <Label text="Collection status" />
-                <VBox spacing="4.0" maxWidth="-Infinity">
-                    <RadioButton id="collectedRadio" mnemonicParsing="false"
-                                 text="Collected" toggleGroup="$collectionStatusGroup" />
-                    <RadioButton id="uncollectedRadio" mnemonicParsing="false"
-                                 text="Uncollected" toggleGroup="$collectionStatusGroup" />
-                    <RadioButton fx:id="allCardsRadio" mnemonicParsing="false"
-                                 text="All" toggleGroup="$collectionStatusGroup" selected="true" />
+                <VBox maxWidth="-Infinity" spacing="4.0">
+                    <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected">
+                  <toggleGroup>
+                     <ToggleGroup fx:id="collectionStatusGroup" />
+                  </toggleGroup></RadioButton>
+                    <RadioButton id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" toggleGroup="$collectionStatusGroup" />
+                    <RadioButton fx:id="allCardsRadio" mnemonicParsing="false" selected="true" text="All" toggleGroup="$collectionStatusGroup" />
                 </VBox>
             </VBox>
 
@@ -117,77 +97,75 @@
             <VBox styleClass="filter-box">
                 <Label id="cardNumberLabel" text="Card number" />
                 <HBox id="cardNumberRange" alignment="CENTER_LEFT" spacing="6.0">
-                    <TextField fx:id="firstCardNumberField" promptText="#" prefColumnCount="4"
-                               HBox.hgrow="ALWAYS" />
+                    <TextField fx:id="firstCardNumberField" prefColumnCount="4" promptText="#" HBox.hgrow="ALWAYS" />
                     <Text id="cardNumberSeparator" strokeType="OUTSIDE" strokeWidth="0.0" text="―" />
-                    <TextField fx:id="lastCardNumberField" promptText="#" prefColumnCount="4"
-                               HBox.hgrow="ALWAYS" />
+                    <TextField fx:id="lastCardNumberField" prefColumnCount="4" promptText="#" HBox.hgrow="ALWAYS" />
                 </HBox>
             </VBox>
 
             <!-- Filter actions -->
             <HBox id="filterActions" spacing="8.0">
-                <Button id="filterAction1Button" mnemonicParsing="false"
-                        text="clear" onAction="#clearFilters"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
-                <Button id="filterAction2Button" mnemonicParsing="false" text="Button"
-                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />
             </HBox>
+
+            <!-- Put these in one group so only one can be selected. -->
+            <fx:define>
+                <ToggleGroup fx:id="collectionStatusGroup" />
+            </fx:define>
         </VBox>
 
         <!-- Each type button has a picture and shows its name on hover. -->
-        <VBox fx:id="typeColumn" alignment="TOP_CENTER" spacing="8.0">
+        <VBox fx:id="typeColumn" alignment="TOP_CENTER" spacing="8.0" styleClass="typeColumn">
             <padding>
-                <Insets left="2.0" right="2.0" bottom="2.0" />
+                <Insets bottom="2.0" left="2.0" right="2.0" />
             </padding>
-            <VBox fx:id="typeHeader" alignment="TOP_CENTER" spacing="8.0" fillWidth="false">
+            <VBox fx:id="typeHeader" alignment="TOP_CENTER" fillWidth="false" spacing="8.0">
                 <Label id="typesLabel" text="Types" />
-                <CheckBox fx:id="allTypesCheckBox" text="All" accessibleText="All types"
-                          minWidth="-Infinity" onAction="#toggleAllTypes">
+                <CheckBox fx:id="allTypesCheckBox" accessibleText="All types" minWidth="-Infinity" onAction="#toggleAllTypes" text="All">
                     <tooltip><Tooltip text="Select or deselect all types" /></tooltip>
                 </CheckBox>
             </VBox>
-            <ToggleButton id="typeColourlessButton" text="Colorless" styleClass="type-toggle">
+            <ToggleButton id="typeColourlessButton" styleClass="type-toggle" text="Colorless">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Colorless" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeDarknessButton" text="Darkness" styleClass="type-toggle">
+            <ToggleButton id="typeDarknessButton" styleClass="type-toggle" text="Darkness">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Darkness" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeDragonButton" text="Dragon" styleClass="type-toggle">
+            <ToggleButton id="typeDragonButton" styleClass="type-toggle" text="Dragon">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Dragon" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeFairyButton" text="Fairy" styleClass="type-toggle">
+            <ToggleButton id="typeFairyButton" styleClass="type-toggle" text="Fairy">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Fairy" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeFightingButton" text="Fighting" styleClass="type-toggle">
+            <ToggleButton id="typeFightingButton" styleClass="type-toggle" text="Fighting">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Fighting" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeFireButton" text="Fire" styleClass="type-toggle">
+            <ToggleButton id="typeFireButton" styleClass="type-toggle" text="Fire">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Fire" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeGrassButton" text="Grass" styleClass="type-toggle">
+            <ToggleButton id="typeGrassButton" styleClass="type-toggle" text="Grass">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Grass" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeLightningButton" text="Lightning" styleClass="type-toggle">
+            <ToggleButton id="typeLightningButton" styleClass="type-toggle" text="Lightning">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Lightning" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeMetalButton" text="Metal" styleClass="type-toggle">
+            <ToggleButton id="typeMetalButton" styleClass="type-toggle" text="Metal">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Metal" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typePsychicButton" text="Psychic" styleClass="type-toggle">
+            <ToggleButton id="typePsychicButton" styleClass="type-toggle" text="Psychic">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Psychic" /></tooltip>
             </ToggleButton>
-            <ToggleButton id="typeWaterButton" text="Water" styleClass="type-toggle">
+            <ToggleButton id="typeWaterButton" styleClass="type-toggle" text="Water">
                 <graphic><Region styleClass="type-icon" /></graphic>
                 <tooltip><Tooltip text="Water" /></tooltip>
             </ToggleButton>

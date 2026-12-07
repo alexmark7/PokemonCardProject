@@ -182,7 +182,31 @@
     -fx-background-color: #fff8f8;
     -fx-background-radius: 6;
     -fx-border-color: #e1cbd0;
+    -fx-border-width: 2px;
     -fx-border-radius: 6;
+}
+
+.typeColumn {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #fff8f8;
+    -fx-background-radius: 6;
+    -fx-border-color: #e1cbd0;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6;
+}
+
+.filters-panel {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #c6cdea;
+    -fx-background-radius: 6;
+    -fx-border-color: #000000;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6;
+
 }
 
 /* Hide the Search hint when the field is ready for typing. */

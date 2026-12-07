@@ -24,10 +24,8 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import pokemon.card.CardCatalogue;
-import pokemon.card.CardDetails;
-import pokemon.card.EvolutionStage;
-import pokemon.card.Expansion;
+import pokemon.card.*;
+import pokemon.card.CardFilter;
 
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -101,23 +99,38 @@ public class PokemonUIController {
 
     private List<ToggleButton> typeButtons;
     private List<CardDetails> gridCards = List.of();
+    private List<CardDetails> allCards = List.of();
+    private final List<CardDetails> thumbnailCards = new ArrayList<>();
+    private final CardFilter cardFilter = new CardFilter();
     private final List<ImageView> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
 
     // Initialize the card grid, HP label, and type controls after JavaFX loads the screen.
     @FXML
     private void initialize() {
+
         // The smallest window has room for two rows of three full-size cards.
         cardGrid.setMinSize(
                 MIN_CARD_COLUMNS * CARD_WIDTH + (MIN_CARD_COLUMNS - 1) * cardGrid.getHgap(),
                 MIN_CARD_ROWS * CARD_HEIGHT + (MIN_CARD_ROWS - 1) * cardGrid.getVgap());
+
         // Update which cards fit whenever the grid changes size.
         InvalidationListener gridResized = observable -> updateCardGrid();
         cardGrid.widthProperty().addListener(gridResized);
         cardGrid.heightProperty().addListener(gridResized);
+
         // Show the slider value as a whole number in the HP label.
         hpSlider.valueProperty().addListener((observable, oldValue, value) ->
                 hpLabel.setText("HP: " + Math.round(value.doubleValue())));
+
+        // Update Cards being viewed when using search
+        searchField.textProperty().addListener(
+                (observable, oldText, newText ) -> {
+                    cardFilter.setName(newText);
+                    gridCards = cardFilter.filterCards(allCards);
+                    updateCardGrid();
+                });
+
         setUpTypeButtons();
         setAllTypesSelected(true);
     }
@@ -141,10 +154,12 @@ public class PokemonUIController {
         var wantedSize = Bindings.createDoubleBinding(() -> Math.max(MIN_TYPE_ICON_SIZE,
                 Math.floor((spaceForIcons.get() - minimumGap * gapCount) / typeButtons.size())), spaceForIcons);
         // Request the width the icons need, then reduce their size if the column is narrower.
-        double sidePadding = typeColumn.getPadding().getLeft() + typeColumn.getPadding().getRight();
-        typeColumn.prefWidthProperty().bind(wantedSize.add(sidePadding));
+        var horizontalInsets = Bindings.createDoubleBinding(
+                () -> typeColumn.snappedLeftInset() + typeColumn.snappedRightInset(),
+                typeColumn.insetsProperty());
+        typeColumn.prefWidthProperty().bind(wantedSize.add(horizontalInsets));
         var size = Bindings.max(MIN_TYPE_ICON_SIZE,
-                Bindings.min(wantedSize, typeColumn.widthProperty().subtract(sidePadding)));
+                Bindings.min(wantedSize, typeColumn.widthProperty().subtract(horizontalInsets)));
         // Share leftover height among the gaps while keeping the minimum spacing.
         typeColumn.spacingProperty().bind(Bindings.createDoubleBinding(() -> Math.max(minimumGap,
                 Math.floor((spaceForIcons.get() - size.get() * typeButtons.size()) / gapCount)), spaceForIcons, size));
@@ -205,12 +220,43 @@ public class PokemonUIController {
         node.maxHeightProperty().bind(size);
     }
 
+    // Fill the dropdowns and HP range using values present in the catalogue.
+    private void populateFilters(CardCatalogue catalogue) {
+        CardCatalogue.MenuChoicesAndMaxHp options = catalogue.collectMenuChoicesAndMaxHp();
+        setChoices(expansionFilter, options.expansions());
+        setHpRange(options.maxHp());
+        setChoices(seriesFilter, options.series());
+        setChoices(rarityFilter, options.rarities());
+        setChoices(evolutionStageFilter, options.evolutionStages());
+        setChoices(retreatCostFilter, options.retreatCosts());
+    }
+
+    // Disable the HP slider and hide its endpoint labels if no Pokémon card has positive HP.
+    private void setHpRange(int maxHp) {
+        boolean hasHp = maxHp > 0;
+        hpSlider.setMax(maxHp);
+        hpSlider.setDisable(!hasHp);
+        hpTickLabels.setVisible(hasHp);
+        hpTickLabels.setManaged(hasHp);
+        maxHpTick.setText(Integer.toString(maxHp));
+    }
+
+    private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
+        menu.getItems().setAll(choices);
+        // A blank option lets the user clear the selection.
+        menu.getItems().addFirst(null);
+    }
+
+    // Card grid and thumbnails
+
     // Refresh filter choices and rebuild the grid from the catalogue.
     void setCatalogue(CardCatalogue catalogue) {
         populateFilters(catalogue);
-        gridCards = catalogue.getCards();
+        allCards = catalogue.getCards();
+        gridCards = allCards;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
         cardThumbnails.clear();
+        thumbnailCards.clear();
         cardGrid.getChildren().clear();
         placeholderThumbnail = gridCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
         updateCardGrid();
@@ -237,31 +283,43 @@ public class PokemonUIController {
             return;
         }
 
+        // Reuse visible ImageViews, changing their artwork only when the card at that slot changes.
+        while (cardThumbnails.size() < cardCount) {
+            ImageView thumbnail = new ImageView();
+            thumbnail.getStyleClass().add("card-thumbnail"); // Enables the hover animation.
+            cardThumbnails.add(thumbnail);
+            thumbnailCards.add(null);
+        }
+        for (int index = 0; index < cardCount; index++) {
+            CardDetails card = gridCards.get(index);
+            if (thumbnailCards.get(index) != card) {
+                setCardPicture(cardThumbnails.get(index), card);
+                thumbnailCards.set(index, card);
+            }
+        }
+
         // Remove empty columns, then round up to include a partly filled last row.
         columns = Math.min(columns, cardCount);
         rows = (cardCount - 1) / columns + 1;
         // Share the leftover room between the slots without changing the card sizes.
         double slotWidth = Math.floor((width + columnGap) / columns - columnGap);
         double slotHeight = Math.floor((height + rowGap) / rows - rowGap);
-        // Skip rebuilding if the slot sizes and the row, column, and card counts match.
+        // Skip rebuilding the layout if the slots and displayed card count are unchanged.
         if (cardGrid.getColumnConstraints().size() == columns
                 && cardGrid.getRowConstraints().size() == rows
                 && cardGrid.getColumnConstraints().getFirst().getPrefWidth() == slotWidth
                 && cardGrid.getRowConstraints().getFirst().getPrefHeight() == slotHeight
                 && cardGrid.getChildren().size() == cardCount) {
+            for (int index = 0; index < cardCount; index++) {
+                ImageView thumbnail = cardThumbnails.get(index);
+                GridPane.setColumnIndex(thumbnail, index % columns);
+                GridPane.setRowIndex(thumbnail, index / columns);
+            }
             return;
         }
 
         setUpCardSlots(columns, rows, slotWidth, slotHeight);
 
-        // Create thumbnails as needed and keep them for reuse when the window shrinks and grows.
-        while (cardThumbnails.size() < cardCount) {
-            int index = cardThumbnails.size();
-            ImageView thumbnail = new ImageView();
-            thumbnail.getStyleClass().add("card-thumbnail"); // Enables the hover animation.
-            setCardPicture(thumbnail, gridCards.get(index));
-            cardThumbnails.add(thumbnail);
-        }
         // Place cards left to right, filling each row before starting the next.
         for (int index = 0; index < cardCount; index++) {
             ImageView thumbnail = cardThumbnails.get(index);
@@ -296,6 +354,7 @@ public class PokemonUIController {
         thumbnail.setPreserveRatio(true);
         thumbnail.setSmooth(true);
         thumbnail.setAccessibleText(card.getName());
+        thumbnail.setUserData(card);
 
         // Give the card rounded corners with a clip that matches the displayed image size.
         Rectangle roundedClip = new Rectangle();
@@ -312,15 +371,27 @@ public class PokemonUIController {
             thumbnail.setImage(placeholderThumbnail);
             return;
         }
-        thumbnail.setImage(image);
-        if (image != placeholderThumbnail) {
-            // Use the placeholder if background loading fails and the thumbnail still uses this image.
-            image.errorProperty().addListener((observable, oldValue, failed) -> {
-                if (failed && thumbnail.getImage() == image) {
-                    thumbnail.setImage(placeholderThumbnail);
+
+        if (image.getProgress() >= 1) {
+            thumbnail.setImage(image);
+        } else {
+            // Keep the previous image visible while the replacement loads.
+            if (thumbnail.getImage() == null) {
+                thumbnail.setImage(placeholderThumbnail);
+            }
+            image.progressProperty().addListener((observable, oldProgress, progress) -> {
+                if (progress.doubleValue() >= 1 && thumbnail.getUserData() == card) {
+                    thumbnail.setImage(image);
                 }
             });
         }
+
+        // Use the placeholder if background loading fails for the current card.
+        image.errorProperty().addListener((observable, oldValue, failed) -> {
+            if (failed && thumbnail.getUserData() == card) {
+                thumbnail.setImage(placeholderThumbnail);
+            }
+        });
     }
 
     // Request an image up to twice the card size and load it in the background.
@@ -333,32 +404,5 @@ public class PokemonUIController {
         } catch (InvalidPathException exception) {
             return null;
         }
-    }
-
-    // Fill the dropdowns and HP range using values present in the catalogue.
-    private void populateFilters(CardCatalogue catalogue) {
-        CardCatalogue.MenuChoicesAndMaxHp options = catalogue.collectMenuChoicesAndMaxHp();
-        setChoices(expansionFilter, options.expansions());
-        setHpRange(options.maxHp());
-        setChoices(seriesFilter, options.series());
-        setChoices(rarityFilter, options.rarities());
-        setChoices(evolutionStageFilter, options.evolutionStages());
-        setChoices(retreatCostFilter, options.retreatCosts());
-    }
-
-    // Disable the HP slider and hide its endpoint labels if no Pokémon card has positive HP.
-    private void setHpRange(int maxHp) {
-        boolean hasHp = maxHp > 0;
-        hpSlider.setMax(maxHp);
-        hpSlider.setDisable(!hasHp);
-        hpTickLabels.setVisible(hasHp);
-        hpTickLabels.setManaged(hasHp);
-        maxHpTick.setText(Integer.toString(maxHp));
-    }
-
-    private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
-        menu.getItems().setAll(choices);
-        // A blank option lets the user clear the selection.
-        menu.getItems().addFirst(null);
     }
 }
