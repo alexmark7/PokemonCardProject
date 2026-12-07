@@ -7,6 +7,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -19,13 +20,17 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import pokemon.card.*;
+import pokemon.card.CardCatalogue;
+import pokemon.card.CardDetails;
 import pokemon.card.CardFilter;
+import pokemon.card.EvolutionStage;
+import pokemon.card.Expansion;
 
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -48,6 +53,9 @@ public class PokemonUIController {
 
     @FXML
     private GridPane cardGrid;
+
+    @FXML
+    private HBox pageButtons;
 
     @FXML
     private TextField searchField;
@@ -102,12 +110,24 @@ public class PokemonUIController {
     private List<CardDetails> allCards = List.of();
     private final List<CardDetails> thumbnailCards = new ArrayList<>();
     private final CardFilter cardFilter = new CardFilter();
+
+    private int currentPage = 1;
+    private int displayedStartIndex = -1;
     private final List<ImageView> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
 
     // Initialize the card grid, HP label, and type controls after JavaFX loads the screen.
     @FXML
     private void initialize() {
+        for (var child : pageButtons.getChildren()) {
+            Button button = (Button) child;
+            int page = Integer.parseInt(button.getText());
+
+            button.setOnAction(event -> {
+                currentPage = page;
+                updateCardGrid();
+            });
+        }
 
         // The smallest window has room for two rows of three full-size cards.
         cardGrid.setMinSize(
@@ -125,9 +145,10 @@ public class PokemonUIController {
 
         // Update Cards being viewed when using search
         searchField.textProperty().addListener(
-                (observable, oldText, newText ) -> {
+                (observable, oldText, newText) -> {
                     cardFilter.setName(newText);
                     gridCards = cardFilter.filterCards(allCards);
+                    currentPage = 1;
                     updateCardGrid();
                 });
 
@@ -253,12 +274,14 @@ public class PokemonUIController {
     void setCatalogue(CardCatalogue catalogue) {
         populateFilters(catalogue);
         allCards = catalogue.getCards();
-        gridCards = allCards;
+        gridCards = cardFilter.filterCards(allCards);
+        currentPage = 1;
+        displayedStartIndex = -1;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
         cardThumbnails.clear();
         thumbnailCards.clear();
         cardGrid.getChildren().clear();
-        placeholderThumbnail = gridCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
+        placeholderThumbnail = allCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
         updateCardGrid();
     }
 
@@ -277,7 +300,28 @@ public class PokemonUIController {
         int columns = (int) ((width + columnGap) / (CARD_WIDTH + columnGap));
         int rows = (int) ((height + rowGap) / (CARD_HEIGHT + rowGap));
         long availableSlots = (long) columns * rows;
-        int cardCount = (int) Math.min(availableSlots, gridCards.size());
+        int cardsPerPage = (int) Math.min(availableSlots, gridCards.size());
+        int pageCount = cardsPerPage == 0 || gridCards.isEmpty()
+                ? 0
+                : 1 + (gridCards.size() - 1) / cardsPerPage;
+
+        currentPage = Math.min(currentPage, Math.max(1, pageCount));
+
+        for (var child : pageButtons.getChildren()) {
+            Button button = (Button) child;
+            int page = Integer.parseInt(button.getText());
+            button.setDisable(page > pageCount || page == currentPage);
+        }
+
+        int startIndex = (currentPage - 1) * cardsPerPage;
+        int cardCount = Math.min(cardsPerPage, gridCards.size() - startIndex);
+
+        if (displayedStartIndex != startIndex) {
+            displayedStartIndex = startIndex;
+            cardThumbnails.clear();
+            thumbnailCards.clear();
+            cardGrid.getChildren().clear();
+        }
         if (cardCount == 0) {
             cardGrid.getChildren().clear();
             return;
@@ -291,7 +335,7 @@ public class PokemonUIController {
             thumbnailCards.add(null);
         }
         for (int index = 0; index < cardCount; index++) {
-            CardDetails card = gridCards.get(index);
+            CardDetails card = gridCards.get(startIndex + index);
             if (thumbnailCards.get(index) != card) {
                 setCardPicture(cardThumbnails.get(index), card);
                 thumbnailCards.set(index, card);
@@ -380,7 +424,7 @@ public class PokemonUIController {
                 thumbnail.setImage(placeholderThumbnail);
             }
             image.progressProperty().addListener((observable, oldProgress, progress) -> {
-                if (progress.doubleValue() >= 1 && thumbnail.getUserData() == card) {
+                if (progress.doubleValue() >= 1 && !image.isError() && thumbnail.getUserData() == card) {
                     thumbnail.setImage(image);
                 }
             });

@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"pokemon"},{"l":"pokemon.card"},{"l":"pokemon.collection"},{"l":"pokemon.file"},{"l":"pokemon.ui"}];updateSearchResults();

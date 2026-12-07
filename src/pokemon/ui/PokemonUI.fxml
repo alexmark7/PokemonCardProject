@@ -32,7 +32,7 @@
 
         <!-- Buttons below the card grid. -->
         <HBox id="pageControls" alignment="CENTER" minHeight="-Infinity" spacing="8.0">
-            <HBox id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
+            <HBox fx:id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
                 <Button id="page1Button" maxWidth="Infinity" mnemonicParsing="false" text="1" HBox.hgrow="ALWAYS" />
                 <Button id="page2Button" maxWidth="Infinity" mnemonicParsing="false" text="2" HBox.hgrow="ALWAYS" />
                 <Button id="page3Button" maxWidth="Infinity" mnemonicParsing="false" text="3" HBox.hgrow="ALWAYS" />
@@ -81,13 +81,13 @@
                 <Label id="retreatCostLabel" text="Retreat cost" />
                 <ComboBox fx:id="retreatCostFilter" maxWidth="Infinity" />
             </VBox>
+            <fx:define>
+                <ToggleGroup fx:id="collectionStatusGroup" />
+            </fx:define>
             <VBox styleClass="filter-box">
                 <Label text="Collection status" />
                 <VBox maxWidth="-Infinity" spacing="4.0">
-                    <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected">
-                  <toggleGroup>
-                     <ToggleGroup fx:id="collectionStatusGroup" />
-                  </toggleGroup></RadioButton>
+                    <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected" toggleGroup="$collectionStatusGroup" />
                     <RadioButton id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" toggleGroup="$collectionStatusGroup" />
                     <RadioButton fx:id="allCardsRadio" mnemonicParsing="false" selected="true" text="All" toggleGroup="$collectionStatusGroup" />
                 </VBox>
@@ -106,12 +106,9 @@
             <!-- Filter actions -->
             <HBox id="filterActions" spacing="8.0">
                 <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />
+                <Button id="filterAction2Button" maxWidth="Infinity" mnemonicParsing="false" text="Button" HBox.hgrow="ALWAYS" />
             </HBox>
 
-            <!-- Put these in one group so only one can be selected. -->
-            <fx:define>
-                <ToggleGroup fx:id="collectionStatusGroup" />
-            </fx:define>
         </VBox>
 
         <!-- Each type button has a picture and shows its name on hover. -->
