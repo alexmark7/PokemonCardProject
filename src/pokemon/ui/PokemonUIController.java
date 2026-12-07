@@ -1,0 +1,364 @@
+package pokemon.ui;
+
+import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.DoubleBinding;
+import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.geometry.HPos;
+import javafx.geometry.VPos;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
+import pokemon.card.CardCatalogue;
+import pokemon.card.CardDetails;
+import pokemon.card.EvolutionStage;
+import pokemon.card.Expansion;
+
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public class PokemonUIController {
+
+    private static final String PLACEHOLDER_IMAGE_PATH = "data/pokemon-card-images/placeholder.jpg";
+    private static final int MIN_CARD_COLUMNS = 3;
+    private static final int MIN_CARD_ROWS = 2;
+    private static final double CARD_WIDTH = 290;
+    private static final double CARD_HEIGHT = 406;
+    private static final double CARD_CORNER_RADIUS = 12;
+    private static final double MIN_TYPE_ICON_SIZE = 46;
+
+    // These are the parts of the screen that JavaFX loads from PokemonUI.fxml.
+    @FXML
+    private Region pokemonView;
+
+    @FXML
+    private GridPane cardGrid;
+
+    @FXML
+    private TextField searchField;
+
+    @FXML
+    private ComboBox<Expansion> expansionFilter;
+
+    @FXML
+    private Slider hpSlider;
+
+    @FXML
+    private Label hpLabel;
+
+    @FXML
+    private AnchorPane hpTickLabels;
+
+    @FXML
+    private Label maxHpTick;
+
+    @FXML
+    private ComboBox<String> seriesFilter;
+
+    @FXML
+    private ComboBox<String> rarityFilter;
+
+    @FXML
+    private ComboBox<EvolutionStage> evolutionStageFilter;
+
+    @FXML
+    private ComboBox<Integer> retreatCostFilter;
+
+    @FXML
+    private RadioButton allCardsRadio;
+
+    @FXML
+    private TextField firstCardNumberField;
+
+    @FXML
+    private TextField lastCardNumberField;
+
+    @FXML
+    private VBox typeColumn;
+
+    @FXML
+    private VBox typeHeader;
+
+    @FXML
+    private CheckBox allTypesCheckBox;
+
+    private List<ToggleButton> typeButtons;
+    private List<CardDetails> gridCards = List.of();
+    private final List<ImageView> cardThumbnails = new ArrayList<>();
+    private Image placeholderThumbnail;
+
+    // Initialize the card grid, HP label, and type controls after JavaFX loads the screen.
+    @FXML
+    private void initialize() {
+        // The smallest window has room for two rows of three full-size cards.
+        cardGrid.setMinSize(
+                MIN_CARD_COLUMNS * CARD_WIDTH + (MIN_CARD_COLUMNS - 1) * cardGrid.getHgap(),
+                MIN_CARD_ROWS * CARD_HEIGHT + (MIN_CARD_ROWS - 1) * cardGrid.getVgap());
+        // Update which cards fit whenever the grid changes size.
+        InvalidationListener gridResized = observable -> updateCardGrid();
+        cardGrid.widthProperty().addListener(gridResized);
+        cardGrid.heightProperty().addListener(gridResized);
+        // Show the slider value as a whole number in the HP label.
+        hpSlider.valueProperty().addListener((observable, oldValue, value) ->
+                hpLabel.setText("HP: " + Math.round(value.doubleValue())));
+        setUpTypeButtons();
+        setAllTypesSelected(true);
+    }
+
+    // Size the type icons to fit the window and keep the All checkbox in sync.
+    private void setUpTypeButtons() {
+        typeButtons = typeColumn.getChildren().stream()
+                .filter(ToggleButton.class::isInstance)
+                .map(ToggleButton.class::cast)
+                .toList();
+
+        // Leave room for the header, padding, and minimum gaps before sizing the icons.
+        int gapCount = typeColumn.getChildren().size() - 1;
+        double minimumGap = typeColumn.getSpacing();
+        var spaceForIcons = Bindings.createDoubleBinding(() ->
+                pokemonView.getHeight() - pokemonView.snappedTopInset() - pokemonView.snappedBottomInset()
+                        - typeColumn.snappedTopInset() - typeColumn.snappedBottomInset()
+                        - typeHeader.getHeight(),
+                pokemonView.heightProperty(), pokemonView.insetsProperty(), typeColumn.insetsProperty(),
+                typeHeader.heightProperty());
+        var wantedSize = Bindings.createDoubleBinding(() -> Math.max(MIN_TYPE_ICON_SIZE,
+                Math.floor((spaceForIcons.get() - minimumGap * gapCount) / typeButtons.size())), spaceForIcons);
+        // Request the width the icons need, then reduce their size if the column is narrower.
+        double sidePadding = typeColumn.getPadding().getLeft() + typeColumn.getPadding().getRight();
+        typeColumn.prefWidthProperty().bind(wantedSize.add(sidePadding));
+        var size = Bindings.max(MIN_TYPE_ICON_SIZE,
+                Bindings.min(wantedSize, typeColumn.widthProperty().subtract(sidePadding)));
+        // Share leftover height among the gaps while keeping the minimum spacing.
+        typeColumn.spacingProperty().bind(Bindings.createDoubleBinding(() -> Math.max(minimumGap,
+                Math.floor((spaceForIcons.get() - size.get() * typeButtons.size()) / gapCount)), spaceForIcons, size));
+        // Give each graphic a circular shape and refresh the All checkbox when a type changes.
+        for (ToggleButton button : typeButtons) {
+            setTypeIconSize(button, size);
+            Region icon = (Region) button.getGraphic();
+            icon.setShape(new Circle(1));
+            setTypeIconSize(icon, size);
+            button.selectedProperty().addListener((observable, oldValue, selected) -> updateAllTypesCheckBox());
+        }
+    }
+
+    // Keep enough width for the icons at the smallest window height.
+    void reserveTypeColumnWidth() {
+        typeColumn.setMinWidth(Math.ceil(typeColumn.prefWidth(-1)));
+    }
+
+    @FXML
+    private void toggleAllTypes() {
+        setAllTypesSelected(allTypesCheckBox.isSelected());
+    }
+
+    private void setAllTypesSelected(boolean selected) {
+        typeButtons.forEach(button -> button.setSelected(selected));
+    }
+
+    // Show a dash for a mixed selection and check All only when every type is selected.
+    private void updateAllTypesCheckBox() {
+        long selectedCount = typeButtons.stream().filter(ToggleButton::isSelected).count();
+        boolean allSelected = selectedCount == typeButtons.size();
+        allTypesCheckBox.setSelected(allSelected);
+        allTypesCheckBox.setIndeterminate(selectedCount > 0 && !allSelected);
+    }
+
+    // Reset the filters to their defaults and select every type again.
+    @FXML
+    private void clearFilters() {
+        searchField.clear();
+        expansionFilter.getSelectionModel().clearSelection();
+        hpSlider.setValue(hpSlider.getMin());
+        seriesFilter.getSelectionModel().clearSelection();
+        rarityFilter.getSelectionModel().clearSelection();
+        evolutionStageFilter.getSelectionModel().clearSelection();
+        retreatCostFilter.getSelectionModel().clearSelection();
+        allCardsRadio.setSelected(true);
+        firstCardNumberField.clear();
+        lastCardNumberField.clear();
+        setAllTypesSelected(true);
+    }
+
+    // Keep the button and its icon square at the shared size.
+    private static void setTypeIconSize(Region node, DoubleBinding size) {
+        node.setMinSize(MIN_TYPE_ICON_SIZE, MIN_TYPE_ICON_SIZE);
+        node.prefWidthProperty().bind(size);
+        node.prefHeightProperty().bind(size);
+        node.maxWidthProperty().bind(size);
+        node.maxHeightProperty().bind(size);
+    }
+
+    // Refresh filter choices and rebuild the grid from the catalogue.
+    void setCatalogue(CardCatalogue catalogue) {
+        populateFilters(catalogue);
+        gridCards = catalogue.getCards();
+        // Thumbnails follow catalogue order, so discard them when changing the card list.
+        cardThumbnails.clear();
+        cardGrid.getChildren().clear();
+        placeholderThumbnail = gridCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
+        updateCardGrid();
+    }
+
+    private void updateCardGrid() {
+        // Measure the space inside the grid's insets.
+        double width = cardGrid.getWidth() - cardGrid.getInsets().getLeft() - cardGrid.getInsets().getRight();
+        double height = cardGrid.getHeight() - cardGrid.getInsets().getTop() - cardGrid.getInsets().getBottom();
+        double columnGap = cardGrid.getHgap();
+        double rowGap = cardGrid.getVgap();
+        // Wait until layout gives the grid usable dimensions.
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+
+        // Add one gap to the available space because the last card needs no trailing gap.
+        int columns = (int) ((width + columnGap) / (CARD_WIDTH + columnGap));
+        int rows = (int) ((height + rowGap) / (CARD_HEIGHT + rowGap));
+        long availableSlots = (long) columns * rows;
+        int cardCount = (int) Math.min(availableSlots, gridCards.size());
+        if (cardCount == 0) {
+            cardGrid.getChildren().clear();
+            return;
+        }
+
+        // Remove empty columns, then round up to include a partly filled last row.
+        columns = Math.min(columns, cardCount);
+        rows = (cardCount - 1) / columns + 1;
+        // Share the leftover room between the slots without changing the card sizes.
+        double slotWidth = Math.floor((width + columnGap) / columns - columnGap);
+        double slotHeight = Math.floor((height + rowGap) / rows - rowGap);
+        // Skip rebuilding if the slot sizes and the row, column, and card counts match.
+        if (cardGrid.getColumnConstraints().size() == columns
+                && cardGrid.getRowConstraints().size() == rows
+                && cardGrid.getColumnConstraints().getFirst().getPrefWidth() == slotWidth
+                && cardGrid.getRowConstraints().getFirst().getPrefHeight() == slotHeight
+                && cardGrid.getChildren().size() == cardCount) {
+            return;
+        }
+
+        setUpCardSlots(columns, rows, slotWidth, slotHeight);
+
+        // Create thumbnails as needed and keep them for reuse when the window shrinks and grows.
+        while (cardThumbnails.size() < cardCount) {
+            int index = cardThumbnails.size();
+            ImageView thumbnail = new ImageView();
+            thumbnail.getStyleClass().add("card-thumbnail"); // Enables the hover animation.
+            setCardPicture(thumbnail, gridCards.get(index));
+            cardThumbnails.add(thumbnail);
+        }
+        // Place cards left to right, filling each row before starting the next.
+        for (int index = 0; index < cardCount; index++) {
+            ImageView thumbnail = cardThumbnails.get(index);
+            int row = index / columns;
+            int column = index % columns;
+            GridPane.setColumnIndex(thumbnail, column);
+            GridPane.setRowIndex(thumbnail, row);
+        }
+        cardGrid.getChildren().setAll(cardThumbnails.subList(0, cardCount));
+    }
+
+    // Center each card in an equal-sized grid slot.
+    private void setUpCardSlots(int columns, int rows, double slotWidth, double slotHeight) {
+        cardGrid.getColumnConstraints().clear();
+        for (int column = 0; column < columns; column++) {
+            ColumnConstraints slot = new ColumnConstraints(slotWidth);
+            slot.setHalignment(HPos.CENTER);
+            cardGrid.getColumnConstraints().add(slot);
+        }
+        cardGrid.getRowConstraints().clear();
+        for (int row = 0; row < rows; row++) {
+            RowConstraints slot = new RowConstraints(slotHeight);
+            slot.setValignment(VPos.CENTER);
+            cardGrid.getRowConstraints().add(slot);
+        }
+    }
+
+    // Show the card artwork or the shared placeholder if the artwork fails to load.
+    private void setCardPicture(ImageView thumbnail, CardDetails card) {
+        thumbnail.setFitWidth(CARD_WIDTH);
+        thumbnail.setFitHeight(CARD_HEIGHT);
+        thumbnail.setPreserveRatio(true);
+        thumbnail.setSmooth(true);
+        thumbnail.setAccessibleText(card.getName());
+
+        // Give the card rounded corners with a clip that matches the displayed image size.
+        Rectangle roundedClip = new Rectangle();
+        roundedClip.widthProperty().bind(thumbnail.layoutBoundsProperty().map(Bounds::getWidth));
+        roundedClip.heightProperty().bind(thumbnail.layoutBoundsProperty().map(Bounds::getHeight));
+        // The arc dimensions are diameters, so use twice the corner radius.
+        roundedClip.setArcWidth(CARD_CORNER_RADIUS * 2);
+        roundedClip.setArcHeight(CARD_CORNER_RADIUS * 2);
+        thumbnail.setClip(roundedClip);
+
+        String path = card.getImagePath();
+        Image image = PLACEHOLDER_IMAGE_PATH.equals(path) ? placeholderThumbnail : loadThumbnail(path);
+        if (image == null || image.isError()) {
+            thumbnail.setImage(placeholderThumbnail);
+            return;
+        }
+        thumbnail.setImage(image);
+        if (image != placeholderThumbnail) {
+            // Use the placeholder if background loading fails and the thumbnail still uses this image.
+            image.errorProperty().addListener((observable, oldValue, failed) -> {
+                if (failed && thumbnail.getImage() == image) {
+                    thumbnail.setImage(placeholderThumbnail);
+                }
+            });
+        }
+    }
+
+    // Request an image up to twice the card size and load it in the background.
+    private Image loadThumbnail(String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        try {
+            return new Image(Path.of(path).toUri().toString(), CARD_WIDTH * 2, CARD_HEIGHT * 2, true, true, true);
+        } catch (InvalidPathException exception) {
+            return null;
+        }
+    }
+
+    // Fill the dropdowns and HP range using values present in the catalogue.
+    private void populateFilters(CardCatalogue catalogue) {
+        CardCatalogue.MenuChoicesAndMaxHp options = catalogue.collectMenuChoicesAndMaxHp();
+        setChoices(expansionFilter, options.expansions());
+        setHpRange(options.maxHp());
+        setChoices(seriesFilter, options.series());
+        setChoices(rarityFilter, options.rarities());
+        setChoices(evolutionStageFilter, options.evolutionStages());
+        setChoices(retreatCostFilter, options.retreatCosts());
+    }
+
+    // Disable the HP slider and hide its endpoint labels if no Pokémon card has positive HP.
+    private void setHpRange(int maxHp) {
+        boolean hasHp = maxHp > 0;
+        hpSlider.setMax(maxHp);
+        hpSlider.setDisable(!hasHp);
+        hpTickLabels.setVisible(hasHp);
+        hpTickLabels.setManaged(hasHp);
+        maxHpTick.setText(Integer.toString(maxHp));
+    }
+
+    private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
+        menu.getItems().setAll(choices);
+        // A blank option lets the user clear the selection.
+        menu.getItems().addFirst(null);
+    }
+}

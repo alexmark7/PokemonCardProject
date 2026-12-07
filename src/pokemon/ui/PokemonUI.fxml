@@ -1,129 +1,196 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.TilePane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<HBox id="pokemonView" alignment="CENTER"
-      maxHeight="-Infinity" maxWidth="-Infinity"
-      minHeight="-Infinity" minWidth="-Infinity"
-      prefHeight="589.0" prefWidth="882.0"
+<HBox fx:id="pokemonView" spacing="16.0"
       stylesheets="@stylesheet.css"
       xmlns="http://javafx.com/javafx/26"
-      xmlns:fx="http://javafx.com/fxml/1">
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pokemon.ui.PokemonUIController">
 
-    <children>
-        <!-- Card catalogue -->
-        <VBox id="catalogueColumn" prefHeight="511.0" prefWidth="685.0">
-            <children>
-                <HBox id="cardDisplay" prefHeight="634.0" prefWidth="686.0">
-                    <children>
-                        <TilePane id="cardGrid" prefHeight="564.0" prefWidth="666.0">
-                            <children>
-                                <ImageView id="cardImage" fitHeight="150.0" fitWidth="200.0"
-                                           pickOnBounds="true" preserveRatio="true" />
-                            </children>
-                        </TilePane>
-                    </children>
-                </HBox>
+    <padding>
+        <Insets top="14.0" right="14.0" bottom="14.0" left="14.0" />
+    </padding>
 
-                <!-- Page controls -->
-                <HBox id="pageControls" alignment="CENTER" prefHeight="47.0" prefWidth="701.0">
-                    <children>
-                        <ButtonBar id="pageButtons" prefHeight="40.0" prefWidth="200.0">
-                            <buttons>
-                                <Button id="page1Button" mnemonicParsing="false" text="1" />
-                                <Button id="page2Button" mnemonicParsing="false" text="2" />
-                                <Button id="page3Button" mnemonicParsing="false" text="3" />
-                                <Button id="page4Button" mnemonicParsing="false" text="4" />
-                                <Button id="page5Button" mnemonicParsing="false" text="5" />
-                                <Button id="page20Button" mnemonicParsing="false" text="20" />
-                            </buttons>
-                        </ButtonBar>
-                        <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER"
-                                graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
-                    </children>
+    <!-- Left side: the card grid and page buttons. -->
+    <VBox id="catalogueColumn" spacing="12.0" HBox.hgrow="ALWAYS">
+        <HBox id="cardDisplay" VBox.vgrow="ALWAYS">
+            <GridPane fx:id="cardGrid" alignment="CENTER" hgap="12.0" vgap="12.0" HBox.hgrow="ALWAYS"
+                      prefWidth="650.0" />
+        </HBox>
+
+        <!-- Buttons below the card grid. -->
+        <HBox id="pageControls" alignment="CENTER" spacing="8.0" minHeight="-Infinity">
+            <HBox id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
+                <Button id="page1Button" mnemonicParsing="false" text="1"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page2Button" mnemonicParsing="false" text="2"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page3Button" mnemonicParsing="false" text="3"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page4Button" mnemonicParsing="false" text="4"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page5Button" mnemonicParsing="false" text="5"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="page20Button" mnemonicParsing="false" text="20"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER"
+                    graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
+        </HBox>
+    </VBox>
+
+    <!-- Right side: search, filters, and type buttons. -->
+    <HBox id="filtersPanel" spacing="12.0">
+        <VBox id="filterColumn" spacing="7.0" minWidth="174.0" prefWidth="220.0"
+              minHeight="-Infinity" HBox.hgrow="ALWAYS">
+            <VBox styleClass="filter-box">
+                <Label text="Search" />
+                <TextField fx:id="searchField" promptText="Search" />
+            </VBox>
+
+            <!-- Filters for the details printed on a card. -->
+            <VBox styleClass="filter-box">
+                <Label id="expansionLabel" text="Expansion/set" />
+                <ComboBox fx:id="expansionFilter" maxWidth="Infinity" />
+            </VBox>
+            <VBox id="hpControl" styleClass="filter-box">
+                <Label fx:id="hpLabel" text="HP: 0" />
+                <Slider fx:id="hpSlider" />
+                <AnchorPane fx:id="hpTickLabels">
+                    <Label text="0" styleClass="hp-tick"
+                           AnchorPane.leftAnchor="0.0" />
+                    <Label fx:id="maxHpTick" styleClass="hp-tick"
+                           AnchorPane.rightAnchor="0.0" />
+                </AnchorPane>
+            </VBox>
+            <VBox styleClass="filter-box">
+                <Label id="seriesLabel" text="Serie" />
+                <ComboBox fx:id="seriesFilter" maxWidth="Infinity" />
+            </VBox>
+            <VBox styleClass="filter-box">
+                <Label id="rarityLabel" text="Rarity" />
+                <ComboBox fx:id="rarityFilter" maxWidth="Infinity" />
+            </VBox>
+            <VBox styleClass="filter-box">
+                <Label id="evolutionStageLabel" text="Evo Stage" />
+                <ComboBox fx:id="evolutionStageFilter" maxWidth="Infinity" />
+            </VBox>
+            <VBox styleClass="filter-box">
+                <Label id="retreatCostLabel" text="Retreat cost" />
+                <ComboBox fx:id="retreatCostFilter" maxWidth="Infinity" />
+            </VBox>
+
+            <!-- Put these in one group so only one can be selected. -->
+            <fx:define>
+                <ToggleGroup fx:id="collectionStatusGroup" />
+            </fx:define>
+            <VBox styleClass="filter-box">
+                <Label text="Collection status" />
+                <VBox spacing="4.0" maxWidth="-Infinity">
+                    <RadioButton id="collectedRadio" mnemonicParsing="false"
+                                 text="Collected" toggleGroup="$collectionStatusGroup" />
+                    <RadioButton id="uncollectedRadio" mnemonicParsing="false"
+                                 text="Uncollected" toggleGroup="$collectionStatusGroup" />
+                    <RadioButton fx:id="allCardsRadio" mnemonicParsing="false"
+                                 text="All" toggleGroup="$collectionStatusGroup" selected="true" />
+                </VBox>
+            </VBox>
+
+            <!-- Card number range -->
+            <VBox styleClass="filter-box">
+                <Label id="cardNumberLabel" text="Card number" />
+                <HBox id="cardNumberRange" alignment="CENTER_LEFT" spacing="6.0">
+                    <TextField fx:id="firstCardNumberField" promptText="#" prefColumnCount="4"
+                               HBox.hgrow="ALWAYS" />
+                    <Text id="cardNumberSeparator" strokeType="OUTSIDE" strokeWidth="0.0" text="―" />
+                    <TextField fx:id="lastCardNumberField" promptText="#" prefColumnCount="4"
+                               HBox.hgrow="ALWAYS" />
                 </HBox>
-            </children>
+            </VBox>
+
+            <!-- Filter actions -->
+            <HBox id="filterActions" spacing="8.0">
+                <Button id="filterAction1Button" mnemonicParsing="false"
+                        text="clear" onAction="#clearFilters"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Button id="filterAction2Button" mnemonicParsing="false" text="Button"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+            </HBox>
         </VBox>
 
-        <!-- Search and filters -->
-        <HBox id="filtersPanel" prefHeight="100.0" prefWidth="200.0">
-            <children>
-                <VBox id="filterColumn" prefHeight="511.0" prefWidth="152.0">
-                    <children>
-                        <TextField id="searchField" promptText="Search" />
-
-                        <!-- Card details -->
-                        <Label id="expansionLabel" text="Expansion/set" />
-                        <ComboBox fx:id="expansionFilter" prefWidth="150.0" />
-                        <Label id="hpLabel" text="HP" />
-                        <Slider fx:id="hpSlider" showTickLabels="true" />
-                        <Label id="seriesLabel" text="Serie" />
-                        <ComboBox fx:id="seriesFilter" prefWidth="150.0" />
-                        <Label id="rarityLabel" text="Rarity" />
-                        <ComboBox fx:id="rarityFilter" prefWidth="150.0" />
-                        <Label id="evolutionStageLabel" text="Evo Stage" />
-                        <ComboBox fx:id="evolutionStageFilter" prefWidth="150.0" />
-                        <Label id="retreatCostLabel" text="Retreat cost" />
-                        <ComboBox fx:id="retreatCostFilter" prefWidth="150.0" />
-
-                        <!-- Collection status -->
-                        <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected" />
-                        <RadioButton id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" />
-                        <RadioButton id="allCardsRadio" mnemonicParsing="false" text="All" />
-
-                        <!-- Card number range -->
-                        <Label id="cardNumberLabel" text="Card number" />
-                        <ButtonBar id="cardNumberRange" prefHeight="40.0" prefWidth="200.0">
-                            <buttons>
-                                <TextField id="firstCardNumberField" text="#" />
-                                <Text id="cardNumberSeparator" strokeType="OUTSIDE" strokeWidth="0.0" text="―" />
-                                <TextField id="lastCardNumberField" text="#" />
-                            </buttons>
-                        </ButtonBar>
-
-                        <!-- Filter actions -->
-                        <HBox id="filterActions" prefHeight="100.0" prefWidth="200.0">
-                            <children>
-                                <ButtonBar id="filterActionButtons" prefHeight="40.0" prefWidth="200.0">
-                                    <buttons>
-                                        <Button id="filterAction1Button" mnemonicParsing="false" text="Button" />
-                                        <Button id="filterAction2Button" mnemonicParsing="false" text="Button" />
-                                    </buttons>
-                                </ButtonBar>
-                            </children>
-                        </HBox>
-                    </children>
-                </VBox>
-
-                <!-- Pokémon types -->
-                <VBox id="typeColumn" prefHeight="530.0" prefWidth="39.0">
-                    <children>
-                        <Label id="typesLabel" text="Types" />
-                        <Button id="typeColourlessButton" mnemonicParsing="false" text="colourless" />
-                        <Button id="type2Button" mnemonicParsing="false" text="2" />
-                        <Button id="type3Button" mnemonicParsing="false" text="3" />
-                        <Button id="type4Button" mnemonicParsing="false" text="4" />
-                        <Button id="type5Button" mnemonicParsing="false" text="5" />
-                        <Button id="type6Button" mnemonicParsing="false" text="6" />
-                        <Button id="type7Button" mnemonicParsing="false" text="7" />
-                        <Button id="type8Button" mnemonicParsing="false" text="8" />
-                        <Button id="type9Button" mnemonicParsing="false" text="9" />
-                        <Button id="type10Button" mnemonicParsing="false" text="10" />
-                        <Button id="type11Button" mnemonicParsing="false" text="11" />
-                    </children>
-                </VBox>
-            </children>
-        </HBox>
-    </children>
+        <!-- Each type button has a picture and shows its name on hover. -->
+        <VBox fx:id="typeColumn" alignment="TOP_CENTER" spacing="8.0">
+            <padding>
+                <Insets left="2.0" right="2.0" bottom="2.0" />
+            </padding>
+            <VBox fx:id="typeHeader" alignment="TOP_CENTER" spacing="8.0" fillWidth="false">
+                <Label id="typesLabel" text="Types" />
+                <CheckBox fx:id="allTypesCheckBox" text="All" accessibleText="All types"
+                          minWidth="-Infinity" onAction="#toggleAllTypes">
+                    <tooltip><Tooltip text="Select or deselect all types" /></tooltip>
+                </CheckBox>
+            </VBox>
+            <ToggleButton id="typeColourlessButton" text="Colorless" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Colorless" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeDarknessButton" text="Darkness" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Darkness" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeDragonButton" text="Dragon" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Dragon" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeFairyButton" text="Fairy" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Fairy" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeFightingButton" text="Fighting" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Fighting" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeFireButton" text="Fire" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Fire" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeGrassButton" text="Grass" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Grass" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeLightningButton" text="Lightning" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Lightning" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeMetalButton" text="Metal" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Metal" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typePsychicButton" text="Psychic" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Psychic" /></tooltip>
+            </ToggleButton>
+            <ToggleButton id="typeWaterButton" text="Water" styleClass="type-toggle">
+                <graphic><Region styleClass="type-icon" /></graphic>
+                <tooltip><Tooltip text="Water" /></tooltip>
+            </ToggleButton>
+        </VBox>
+    </HBox>
 </HBox>

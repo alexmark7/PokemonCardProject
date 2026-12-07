@@ -1,7 +1,9 @@
+/* Regular buttons and their colors when hovered, pressed, or disabled. */
 .button {
-    -button-edge: #b86173;
-    -button-fill: #fff5f5;
-    -fx-background-color: -button-edge, -button-fill;
+    -button-border-color: #b86173;
+    -button-face-color: #fff5f5;
+    /* Put the face 1 pixel inside the border. */
+    -fx-background-color: -button-border-color, -button-face-color;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 6, 5;
     -fx-text-fill: #76182c;
@@ -9,30 +11,187 @@
 }
 
 .button:hover {
-    -button-fill: #f9dbe1;
+    -button-face-color: #f9dbe1;
 }
 
 .button:pressed,
 .button:armed {
-    -button-edge: #76182c;
-    -button-fill: #922039;
+    -button-border-color: #76182c;
+    -button-face-color: #922039;
     -fx-text-fill: #ffffff;
 }
 
-.button:focused {
-    -fx-background-color: #233857, #ffffff, -button-fill;
+.button:focus-visible {
+    /* From outside to inside: blue focus ring, white border, button face. */
+    -fx-background-color: #233857, #ffffff, -button-face-color;
     -fx-background-insets: -2, 0, 1;
     -fx-background-radius: 8, 6, 5;
 }
 
 .button:disabled {
-    -button-edge: #c9bfc4;
-    -button-fill: #f1edef;
+    -button-border-color: #c9bfc4;
+    -button-face-color: #f1edef;
     -fx-text-fill: #685c63;
     -fx-opacity: 1;
     -fx-cursor: default;
 }
 
+/* Type buttons only show their picture. */
+.type-toggle {
+    -type-button-color: transparent;
+    -fx-background-color: -type-button-color;
+    -fx-background-insets: 0;
+    -fx-background-radius: 100;
+    -fx-content-display: graphic-only;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.type-toggle:hover {
+    -type-button-color: #8793a1;
+}
+
+.type-toggle:selected:hover {
+    -type-button-color: #ffffff;
+}
+
+/* Show a ring around the type button when you reach it with Tab. */
+.type-toggle:focus-visible {
+    -fx-background-color: #233857, #ffffff, -type-button-color;
+    -fx-background-insets: -2, 0, 0;
+}
+
+.type-icon {
+    -fx-background-size: cover;
+    -fx-scale-x: 0.90;
+    -fx-scale-y: 0.90;
+    transition: -fx-scale-x 120ms ease-out, -fx-scale-y 120ms ease-out;
+}
+
+.type-toggle:hover .type-icon {
+    -fx-scale-x: 0.98;
+    -fx-scale-y: 0.98;
+    -fx-opacity: 0.84;
+}
+
+#typeColourlessButton .type-icon {
+    -fx-background-image: url("type-icons/colorless-grey.jpg");
+}
+
+#typeColourlessButton:selected .type-icon {
+    -fx-background-image: url("type-icons/colorless.jpg");
+}
+
+#typeDarknessButton .type-icon {
+    -fx-background-image: url("type-icons/darkness-grey.jpg");
+}
+
+#typeDarknessButton:selected .type-icon {
+    -fx-background-image: url("type-icons/darkness.jpg");
+}
+
+#typeDragonButton .type-icon {
+    -fx-background-image: url("type-icons/dragon-grey.jpg");
+}
+
+#typeDragonButton:selected .type-icon {
+    -fx-background-image: url("type-icons/dragon.jpg");
+}
+
+#typeFairyButton .type-icon {
+    -fx-background-image: url("type-icons/fairy-grey.jpg");
+}
+
+#typeFairyButton:selected .type-icon {
+    -fx-background-image: url("type-icons/fairy.jpg");
+}
+
+#typeFightingButton .type-icon {
+    -fx-background-image: url("type-icons/fighting-grey.jpg");
+}
+
+#typeFightingButton:selected .type-icon {
+    -fx-background-image: url("type-icons/fighting.jpg");
+}
+
+#typeFireButton .type-icon {
+    -fx-background-image: url("type-icons/fire-grey.jpg");
+}
+
+#typeFireButton:selected .type-icon {
+    -fx-background-image: url("type-icons/fire.jpg");
+}
+
+#typeGrassButton .type-icon {
+    -fx-background-image: url("type-icons/grass-grey.jpg");
+}
+
+#typeGrassButton:selected .type-icon {
+    -fx-background-image: url("type-icons/grass.jpg");
+}
+
+#typeLightningButton .type-icon {
+    -fx-background-image: url("type-icons/lightning-grey.jpg");
+}
+
+#typeLightningButton:selected .type-icon {
+    -fx-background-image: url("type-icons/lightning.jpg");
+}
+
+#typeMetalButton .type-icon {
+    -fx-background-image: url("type-icons/metal-grey.jpg");
+}
+
+#typeMetalButton:selected .type-icon {
+    -fx-background-image: url("type-icons/metal.jpg");
+}
+
+#typePsychicButton .type-icon {
+    -fx-background-image: url("type-icons/psychic-grey.jpg");
+}
+
+#typePsychicButton:selected .type-icon {
+    -fx-background-image: url("type-icons/psychic.jpg");
+}
+
+#typeWaterButton .type-icon {
+    -fx-background-image: url("type-icons/water-grey.jpg");
+}
+
+#typeWaterButton:selected .type-icon {
+    -fx-background-image: url("type-icons/water.jpg");
+}
+
+/* Enlarges cards on hover. */
+.card-thumbnail {
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+    transition: -fx-scale-x 120ms ease-out, -fx-scale-y 120ms ease-out;
+}
+
+.card-thumbnail:hover {
+    -fx-scale-x: 1.025;
+    -fx-scale-y: 1.025;
+}
+
+/* Give each filter its own box and keep its heading centered. */
+.filter-box {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #fff8f8;
+    -fx-background-radius: 6;
+    -fx-border-color: #e1cbd0;
+    -fx-border-radius: 6;
+}
+
+/* Hide the Search hint when the field is ready for typing. */
 #searchField:focused {
     -fx-prompt-text-fill: transparent;
+}
+
+/* Make the numbers below the HP slider a little smaller. */
+.hp-tick {
+    -fx-font-size: 0.85em;
+    -fx-text-fill: #515962;
 }
