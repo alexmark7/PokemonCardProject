@@ -1,9 +1,9 @@
-package pokemon.ui;
+package pokemon.presentation;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.stage.Stage;
-import pokemon.card.CardCatalogue;
+import pokemon.domain.card.CardCatalogue;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

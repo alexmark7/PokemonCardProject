@@ -1,6 +1,6 @@
-package pokemon.collection;
+package pokemon.domain.collection;
 
-import pokemon.card.CardDetails;
+import pokemon.domain.card.CardDetails;
 
 public class CollectionCardDetails {
 

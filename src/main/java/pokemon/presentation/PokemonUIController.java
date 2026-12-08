@@ -1,4 +1,4 @@
-package pokemon.ui;
+package pokemon.presentation;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
@@ -29,11 +29,11 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import pokemon.card.CardCatalogue;
-import pokemon.card.CardDetails;
-import pokemon.card.CardFilter;
-import pokemon.card.EvolutionStage;
-import pokemon.card.Expansion;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.card.CardDetails;
+import pokemon.domain.card.CardFilter;
+import pokemon.domain.card.EvolutionStage;
+import pokemon.domain.card.Expansion;
 
 import java.io.IOException;
 import java.nio.file.InvalidPathException;

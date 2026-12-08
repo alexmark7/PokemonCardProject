@@ -1,4 +1,4 @@
-package pokemon.ui;
+package pokemon.presentation;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -6,9 +6,9 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
-import pokemon.card.CardCatalogue;
-import pokemon.collection.CollectionCardDetails;
-import pokemon.file.UserFileReader;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.collection.CollectionCardDetails;
+import pokemon.persistence.UserFileReader;
 
 import java.nio.file.Path;
 import java.util.List;

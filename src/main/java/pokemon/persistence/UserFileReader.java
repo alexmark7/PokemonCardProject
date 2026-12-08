@@ -1,8 +1,8 @@
-package pokemon.file;
+package pokemon.persistence;
 
-import pokemon.card.CardCatalogue;
-import pokemon.card.CardDetails;
-import pokemon.collection.CollectionCardDetails;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.card.CardDetails;
+import pokemon.domain.collection.CollectionCardDetails;
 
 import java.io.BufferedReader;
 import java.io.IOException;

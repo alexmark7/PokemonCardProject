@@ -1,4 +1,4 @@
-package pokemon.collection;
+package pokemon.domain.collection;
 
 public class CollectionCatalogue {
 

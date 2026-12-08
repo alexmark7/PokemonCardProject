@@ -1,10 +1,10 @@
-package pokemon.file;
+package pokemon.persistence;
 
-import pokemon.card.CardDetails;
-import pokemon.card.CardCatalogue;
-import pokemon.card.Category;
-import pokemon.card.EvolutionStage;
-import pokemon.card.PokemonType;
+import pokemon.domain.card.CardDetails;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.card.Category;
+import pokemon.domain.card.EvolutionStage;
+import pokemon.domain.card.PokemonType;
 
 import java.io.IOException;
 import java.nio.file.Files;

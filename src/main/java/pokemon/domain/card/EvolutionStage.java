@@ -1,4 +1,4 @@
-package pokemon.card;
+package pokemon.domain.card;
 
 // A card's evolution stage.
 // Basic, Stage 1, Stage 2, VMAX and VSTAR sort first in this order,

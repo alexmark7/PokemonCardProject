@@ -1,4 +1,4 @@
-package pokemon.card;
+package pokemon.domain.card;
 
 // One expansion (set) from the catalogue
 public class Expansion {

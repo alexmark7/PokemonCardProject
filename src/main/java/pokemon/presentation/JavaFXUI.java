@@ -1,4 +1,4 @@
-package pokemon.ui;
+package pokemon.presentation;
 
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -8,8 +8,8 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
-import pokemon.card.CardCatalogue;
-import pokemon.file.CardFileReader;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.persistence.CardFileReader;
 
 import java.io.IOException;
 import java.nio.file.Path;

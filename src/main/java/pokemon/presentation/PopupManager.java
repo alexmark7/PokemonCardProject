@@ -1,4 +1,4 @@
-package pokemon.ui;
+package pokemon.presentation;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;

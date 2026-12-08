@@ -1,4 +1,4 @@
-package pokemon.collection;
+package pokemon.domain.collection;
 
 // The six conditions a card can be in, in the order they sort
 public enum Condition {

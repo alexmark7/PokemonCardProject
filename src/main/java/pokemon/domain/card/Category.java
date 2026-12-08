@@ -1,4 +1,4 @@
-package pokemon.card;
+package pokemon.domain.card;
 
 // The card categories, in the order they sort
 public enum Category {
