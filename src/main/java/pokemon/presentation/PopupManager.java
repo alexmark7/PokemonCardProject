@@ -44,7 +44,6 @@ public class PopupManager {
 
     private Effect previousEffect;
     private Node previousFocus;
-    private boolean previousDisabled;
 
     public PopupManager(Node mainContent, StackPane popupOverlay, Pane popupBackground) {
         this.mainContent = mainContent;
@@ -78,8 +77,9 @@ public class PopupManager {
                 }
         );
 
-        // While the popup fades in, focus stays on the main view so the focused
-        // control does not visibly change. Keep its key presses away from it.
+        // The main view is never disabled or unfocused while a popup is open,
+        // because both visibly restyle its controls. The overlay blocks the
+        // mouse, and this filter keeps key presses away from it instead.
         mainContent.addEventFilter(KeyEvent.ANY, event -> {
             if (currentPopup == null) {
                 return;
@@ -112,7 +112,6 @@ public class PopupManager {
         currentPopup = popup;
 
         previousEffect = mainContent.getEffect();
-        previousDisabled = mainContent.isDisable();
 
         if (mainContent.getScene() != null) {
             previousFocus = mainContent.getScene().getFocusOwner();
@@ -191,15 +190,6 @@ public class PopupManager {
                 )
         );
 
-        // Move focus and disable the controls only after the view is blurred, so
-        // the focus ring and disabled colours do not flash during the opening.
-        opening.setOnFinished(event -> {
-            if (animation == opening) {
-                popupOverlay.requestFocus();
-                mainContent.setDisable(true);
-            }
-        });
-
         animation = opening;
         animation.play();
     }
@@ -210,10 +200,6 @@ public class PopupManager {
         }
 
         stopAnimation();
-
-        // Re-enable the controls while they are still fully blurred, so they do
-        // not pop back to their enabled colours at the end of the fade.
-        mainContent.setDisable(previousDisabled);
 
         if (previousFocus != null) {
             previousFocus.requestFocus();
@@ -260,7 +246,6 @@ public class PopupManager {
             popupOverlay.getChildren().remove(currentPopup);
 
             mainContent.setEffect(previousEffect);
-            mainContent.setDisable(previousDisabled);
 
             currentPopup = null;
             blur = null;
