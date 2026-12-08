@@ -13,25 +13,25 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<HBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="627.0" prefWidth="1057.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+<HBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="627.0" prefWidth="1057.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pokemon.ui.PokemonUserCollectionController">
    <children>
       <VBox prefHeight="511.0" prefWidth="685.0">
          <children>
             <HBox prefHeight="634.0" prefWidth="686.0">
                <children>
-                  <TilePane prefHeight="602.0" prefWidth="907.0">
+                  <TilePane fx:id="cardGrid" prefHeight="602.0" prefWidth="907.0">
                      <children>
                         <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
                      </children>
                   </TilePane>
                </children>
             </HBox>
-            <HBox alignment="CENTER" prefHeight="47.0" prefWidth="701.0">
+            <HBox alignment="CENTER" prefHeight="47.0" prefWidth="701.0" spacing="8.0">
                <children>
                   <ButtonBar prefHeight="40.0" prefWidth="200.0">
                     <buttons>
-                      <Button mnemonicParsing="false" text="Import" />
-                        <Button mnemonicParsing="false" text="Export" />
+                      <Button mnemonicParsing="false" onAction="#importCollection" text="Import" />
+                        <Button mnemonicParsing="false" onAction="#exportCollection" text="Export" />
                     </buttons>
                   </ButtonBar>
                   <ButtonBar prefHeight="40.0" prefWidth="200.0">
@@ -45,7 +45,8 @@
                         <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="Statestik" />
                     </buttons>
                   </ButtonBar>
-                  <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
+                  <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#goBackToCatalogue" text="..." />
+                  <Label fx:id="statusLabel" />
                </children>
             </HBox>
          </children>

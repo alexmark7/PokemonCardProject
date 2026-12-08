@@ -13,7 +13,8 @@ import java.util.List;
 
 public class UserFileReader {
 
-    private static final Path COLLECTION_FILE = Path.of("collection.csv");
+    // Keep the user's collection next to the card data so both files travel together.
+    private static final Path COLLECTION_FILE = Path.of("data/collection.csv");
 
     // Writes the collection to a CSV file, one row per entry.
     public static void exportToCSV(List<CollectionCardDetails> cards) {

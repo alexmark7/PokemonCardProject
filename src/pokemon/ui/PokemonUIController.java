@@ -216,6 +216,12 @@ public class PokemonUIController {
         allTypesCheckBox.setIndeterminate(selectedCount > 0 && !allSelected);
     }
 
+    // Open the user's collection in the same window.
+    @FXML
+    private void openUserCollection() {
+        ViewNavigator.showUserCollection();
+    }
+
     // Reset the filters to their defaults and select every type again.
     @FXML
     private void clearFilters() {

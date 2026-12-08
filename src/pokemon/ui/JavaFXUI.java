@@ -38,6 +38,7 @@ public class JavaFXUI extends Application {
 
         Scene scene = new Scene(root);
         stage.setScene(scene);
+        ViewNavigator.initialize(stage, root, catalogue);
 
         // Lay out the smallest window first so we know how much room the type icons need.
         root.applyCss();
