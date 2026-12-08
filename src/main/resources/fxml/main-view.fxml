@@ -113,7 +113,6 @@
                             <!-- Filter actions -->
                             <HBox id="filterActions" spacing="8.0">
                                 <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />
-                                <Button id="filterAction2Button" maxWidth="Infinity" mnemonicParsing="false" text="Button" HBox.hgrow="ALWAYS" />
                             </HBox>
 
                         </VBox>
