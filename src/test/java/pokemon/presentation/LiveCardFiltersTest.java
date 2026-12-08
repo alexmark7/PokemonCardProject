@@ -78,7 +78,11 @@ public class LiveCardFiltersTest extends Application {
             throw new AssertionError("Collection status should offer All and Uncollected, with All selected");
         }
         uncollected.fire();
-        expect("b-12");
+        if (getParameters().getRaw().contains("malformed-collection")) {
+            expect("2014xy-5", "b-12");
+        } else {
+            expect("b-12");
+        }
         all.fire();
         expect("2014xy-5", "b-12");
 
@@ -125,11 +129,13 @@ public class LiveCardFiltersTest extends Application {
             throw new AssertionError("Filtering did not return the grid to page one");
         }
 
+        secondPage.fire();
         double gridWidth = grid.getWidth();
         root.resize(1700, root.getHeight());
         root.layout();
-        if (grid.getWidth() == gridWidth || !firstCardId().equals("b-12")) {
-            throw new AssertionError("The resized grid should still show the filtered first card");
+        if (grid.getWidth() == gridWidth || !secondPage.isDisabled()
+                || firstCardId().equals("b-12") || firstCardId().equals("2014xy-5")) {
+            throw new AssertionError("Resizing should preserve the active filter and second page");
         }
 
         System.out.println("Live filter checks passed");

@@ -10,16 +10,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class UserFileReader {
 
     // Keep the user's collection next to the card data so both files travel together.
     private static final Path COLLECTION_FILE = Path.of("data/collection.csv");
+    private static final String COLLECTION_HEADER = "Name;CardNumber;Quantity";
 
     // Writes the collection to a CSV file, one row per entry.
     public static void exportToCSV(List<CollectionCardDetails> cards) {
         List<String> lines = new ArrayList<>();
-        lines.add("Name;CardNumber;Quantity");
+        lines.add(COLLECTION_HEADER);
 
         for (CollectionCardDetails entry : cards) {
             // Use the catalogue ID to distinguish cards with the same name and number.
@@ -35,11 +38,25 @@ public class UserFileReader {
 
     // Reads the CSV file and matches each row to a card in the catalogue.
     public static ArrayList<CollectionCardDetails> importFromCSV(CardCatalogue catalogue) {
+        return importFromCSV(catalogue, false);
+    }
+
+    // A malformed file should not hide cards from the catalogue.
+    public static Set<String> readCollectedCardIds(CardCatalogue catalogue) {
+        return importFromCSV(catalogue, true).stream()
+                .map(CollectionCardDetails::getCardId)
+                .collect(Collectors.toSet());
+    }
+
+    private static ArrayList<CollectionCardDetails> importFromCSV(CardCatalogue catalogue, boolean rejectMalformed) {
         ArrayList<CollectionCardDetails> cards = new ArrayList<>();
         List<CardDetails> catalogueCards = catalogue.getCards();
 
         try (BufferedReader reader = Files.newBufferedReader(COLLECTION_FILE)) {
-            reader.readLine(); // Skip the header.
+            String header = reader.readLine();
+            if (rejectMalformed && !COLLECTION_HEADER.equals(header)) {
+                return cards;
+            }
             int rowNumber = 1;
             String line;
 
@@ -52,6 +69,9 @@ public class UserFileReader {
                 String[] fields = line.split(";", -1);
                 if (fields.length != 3 || fields[0].isBlank() || fields[1].isBlank()) {
                     System.err.println("Invalid collection fields at row " + rowNumber);
+                    if (rejectMalformed) {
+                        return new ArrayList<>();
+                    }
                     continue;
                 }
 
@@ -60,10 +80,16 @@ public class UserFileReader {
                     quantity = Integer.parseInt(fields[2].trim());
                 } catch (NumberFormatException e) {
                     System.err.println("Invalid quantity at row " + rowNumber);
+                    if (rejectMalformed) {
+                        return new ArrayList<>();
+                    }
                     continue;
                 }
                 if (quantity <= 0) {
                     System.err.println("Quantity must be positive at row " + rowNumber);
+                    if (rejectMalformed) {
+                        return new ArrayList<>();
+                    }
                     continue;
                 }
 

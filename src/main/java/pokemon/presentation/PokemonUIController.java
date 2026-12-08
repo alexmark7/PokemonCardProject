@@ -35,7 +35,6 @@ import pokemon.domain.card.CardFilter;
 import pokemon.domain.card.EvolutionStage;
 import pokemon.domain.card.Expansion;
 import pokemon.domain.card.PokemonType;
-import pokemon.domain.collection.CollectionCardDetails;
 import pokemon.persistence.UserFileReader;
 
 import java.io.IOException;
@@ -43,7 +42,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class PokemonUIController {
 
@@ -128,6 +126,7 @@ public class PokemonUIController {
     private List<ToggleButton> typeButtons;
     private List<CardDetails> gridCards = List.of();
     private List<CardDetails> allCards = List.of();
+    private CardCatalogue catalogue;
     private final List<CardDetails> thumbnailCards = new ArrayList<>();
     private final CardFilter cardFilter = new CardFilter();
     private boolean updatingFilters;
@@ -178,12 +177,27 @@ public class PokemonUIController {
         rarityFilter.valueProperty().addListener(filterChanged);
         evolutionStageFilter.valueProperty().addListener(filterChanged);
         retreatCostFilter.valueProperty().addListener(filterChanged);
-        allCardsRadio.getToggleGroup().selectedToggleProperty().addListener(filterChanged);
+        allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
+            if (newToggle == uncollectedRadio) {
+                reloadCollectedCardIds();
+            }
+            refreshFilters();
+        });
         firstCardNumberField.textProperty().addListener(filterChanged);
         lastCardNumberField.textProperty().addListener(filterChanged);
+        pokemonView.sceneProperty().addListener((observable, oldScene, newScene) -> {
+            if (newScene != null && uncollectedRadio.isSelected()) {
+                reloadCollectedCardIds();
+                refreshFilters(false);
+            }
+        });
     }
 
     private void refreshFilters() {
+        refreshFilters(true);
+    }
+
+    private void refreshFilters(boolean resetPage) {
         if (updatingFilters) {
             return;
         }
@@ -210,7 +224,9 @@ public class PokemonUIController {
         cardFilter.setTypes(selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
 
         gridCards = selectedTypes.isEmpty() ? List.of() : cardFilter.filterCards(allCards);
-        currentPage = 1;
+        if (resetPage) {
+            currentPage = 1;
+        }
         updateCardGrid();
     }
 
@@ -381,10 +397,9 @@ public class PokemonUIController {
 
     // Refresh filter choices and rebuild the grid from the catalogue.
     void setCatalogue(CardCatalogue catalogue) {
+        this.catalogue = catalogue;
         allCards = catalogue.getCards();
-        cardFilter.setCollectedCardIds(UserFileReader.importFromCSV(catalogue).stream()
-                .map(CollectionCardDetails::getCardId)
-                .collect(Collectors.toSet()));
+        reloadCollectedCardIds();
         displayedStartIndex = -1;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
         cardThumbnails.clear();
@@ -392,6 +407,12 @@ public class PokemonUIController {
         cardGrid.getChildren().clear();
         placeholderThumbnail = allCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
         updateFiltersTogether(() -> populateFilters(catalogue));
+    }
+
+    private void reloadCollectedCardIds() {
+        if (catalogue != null) {
+            cardFilter.setCollectedCardIds(UserFileReader.readCollectedCardIds(catalogue));
+        }
     }
 
     private void updateCardGrid() {
