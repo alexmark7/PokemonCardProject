@@ -4,15 +4,16 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="535.0" prefWidth="714.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="535.0" prefWidth="714.0" styleClass="popup-content" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pokemon.ui.AddCardToCollectionController">
    <children>
       <VBox prefHeight="535.0" prefWidth="716.0">
          <children>
-            <HBox prefHeight="46.0" prefWidth="600.0">
+            <HBox alignment="CENTER_LEFT" prefHeight="46.0" prefWidth="600.0" spacing="8.0">
                <children>
                   <HBox prefHeight="50.0" prefWidth="537.0">
                      <children>
@@ -24,6 +25,8 @@
                         <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Card details" />
                      </children>
                   </HBox>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Button mnemonicParsing="false" onAction="#closePopup" styleClass="popup-close-button" text="✕" />
                </children>
             </HBox>
             <HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="451.0" prefWidth="714.0">
@@ -32,10 +35,10 @@
                      <children>
                         <StackPane prefHeight="144.0" prefWidth="227.0">
                            <children>
-                              <ImageView fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
+                              <ImageView fx:id="cardImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
                            </children>
                         </StackPane>
-                        <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Card preview" />
+                        <Text fx:id="cardName" strokeType="OUTSIDE" strokeWidth="0.0" text="Card name" />
                         <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Normal variant" />
                         <Pane prefHeight="26.0" prefWidth="288.0" />
                         <VBox prefHeight="175.0" prefWidth="214.0">

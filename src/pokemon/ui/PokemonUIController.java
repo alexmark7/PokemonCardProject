@@ -18,11 +18,14 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
@@ -32,6 +35,7 @@ import pokemon.card.CardFilter;
 import pokemon.card.EvolutionStage;
 import pokemon.card.Expansion;
 
+import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -50,6 +54,15 @@ public class PokemonUIController {
     // These are the parts of the screen that JavaFX loads from PokemonUI.fxml.
     @FXML
     private Region pokemonView;
+
+    @FXML
+    private BorderPane mainContent;
+
+    @FXML
+    private StackPane popupOverlay;
+
+    @FXML
+    private Pane popupBackground;
 
     @FXML
     private GridPane cardGrid;
@@ -115,10 +128,13 @@ public class PokemonUIController {
     private int displayedStartIndex = -1;
     private final List<ImageView> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
+    private PopupManager popupManager;
 
     // Initialize the card grid, HP label, and type controls after JavaFX loads the screen.
     @FXML
     private void initialize() {
+        popupManager = new PopupManager(mainContent, popupOverlay, popupBackground);
+
         for (var child : pageButtons.getChildren()) {
             Button button = (Button) child;
             int page = Integer.parseInt(button.getText());
@@ -220,6 +236,18 @@ public class PokemonUIController {
     @FXML
     private void openUserCollection() {
         ViewNavigator.showUserCollection();
+    }
+
+    // Open the collection popup for the card the user clicked.
+    private void openCard(CardDetails card) {
+        try {
+            AddCardToCollectionController controller =
+                    popupManager.openPopup("AddCardToCollection.fxml");
+            controller.setPopupManager(popupManager);
+            controller.setCard(card);
+        } catch (IOException exception) {
+            System.err.println("Could not open the card popup: " + exception.getMessage());
+        }
     }
 
     // Reset the filters to their defaults and select every type again.
@@ -405,6 +433,7 @@ public class PokemonUIController {
         thumbnail.setSmooth(true);
         thumbnail.setAccessibleText(card.getName());
         thumbnail.setUserData(card);
+        thumbnail.setOnMouseClicked(event -> openCard(card));
 
         // Give the card rounded corners with a clip that matches the displayed image size.
         Rectangle roundedClip = new Rectangle();

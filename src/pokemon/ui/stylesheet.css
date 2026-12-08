@@ -166,6 +166,7 @@
 .card-thumbnail {
     -fx-scale-x: 1;
     -fx-scale-y: 1;
+    -fx-cursor: hand;
     transition: -fx-scale-x 120ms ease-out, -fx-scale-y 120ms ease-out;
 }
 
@@ -218,4 +219,32 @@
 .hp-tick {
     -fx-font-size: 0.85em;
     -fx-text-fill: #515962;
+}
+
+/* Popup card that floats above the blurred main view. */
+.popup-content {
+    -fx-background-color: white;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 24px;
+
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(0, 0, 0, 0.25),
+        25,
+        0,
+        0,
+        5
+    );
+}
+
+.popup-close-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+    -fx-font-size: 16px;
+}
+
+.popup-close-button:hover {
+    -fx-background-color: #eeeeee;
 }
