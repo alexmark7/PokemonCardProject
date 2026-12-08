@@ -51,7 +51,7 @@ public class PokemonUIController {
     private static final double CARD_CORNER_RADIUS = 12;
     private static final double MIN_TYPE_ICON_SIZE = 46;
 
-    // These are the parts of the screen that JavaFX loads from PokemonUI.fxml.
+    // These are the parts of the screen that JavaFX loads from main-view.fxml.
     @FXML
     private Region pokemonView;
 
@@ -242,7 +242,7 @@ public class PokemonUIController {
     private void openCard(CardDetails card) {
         try {
             AddCardToCollectionController controller =
-                    popupManager.openPopup("AddCardToCollection.fxml");
+                    popupManager.openPopup("fxml/add-card-to-collection.fxml");
             controller.setPopupManager(popupManager);
             controller.setCard(card);
         } catch (IOException exception) {

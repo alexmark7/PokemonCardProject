@@ -27,7 +27,7 @@ public class JavaFXUI extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         // Build the screen from FXML and give it the cards we already loaded.
-        FXMLLoader loader = new FXMLLoader(Path.of("src/pokemon/ui/PokemonUI.fxml").toUri().toURL());
+        FXMLLoader loader = new FXMLLoader(FxmlResources.url("fxml/main-view.fxml"));
         Region root = loader.load();
         PokemonUIController controller = loader.getController();
         controller.setCatalogue(catalogue);
@@ -37,6 +37,7 @@ public class JavaFXUI extends Application {
         stage.getIcons().add(new Image(Path.of("data/app-icon.png").toUri().toString()));
 
         Scene scene = new Scene(root);
+        scene.getStylesheets().add(FxmlResources.url("css/styles.css").toExternalForm());
         stage.setScene(scene);
         ViewNavigator.initialize(stage, root, catalogue);
 

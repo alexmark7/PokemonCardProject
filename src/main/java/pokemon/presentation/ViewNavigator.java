@@ -7,12 +7,11 @@ import pokemon.domain.card.CardCatalogue;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 
 // Switches the window between the card catalogue and the user's collection.
 final class ViewNavigator {
 
-    private static final String USER_COLLECTION_VIEW = "src/pokemon/ui/PokemonUserCollectionView.fxml";
+    private static final String USER_COLLECTION_VIEW = "fxml/user-collection-view.fxml";
 
     private static Stage stage;
     private static Parent catalogueView;
@@ -33,7 +32,7 @@ final class ViewNavigator {
     static void showUserCollection() {
         if (userCollectionView == null) {
             try {
-                FXMLLoader loader = new FXMLLoader(Path.of(USER_COLLECTION_VIEW).toUri().toURL());
+                FXMLLoader loader = new FXMLLoader(FxmlResources.url(USER_COLLECTION_VIEW));
                 userCollectionView = loader.load();
                 PokemonUserCollectionController controller = loader.getController();
                 // Imported rows need the catalogue to find their matching cards.

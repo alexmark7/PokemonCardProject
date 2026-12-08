@@ -13,7 +13,7 @@ import pokemon.persistence.UserFileReader;
 import java.nio.file.Path;
 import java.util.List;
 
-// Controller for PokemonUserCollectionView.fxml.
+// Controller for user-collection-view.fxml.
 public class PokemonUserCollectionController {
 
     private static final double CARD_WIDTH = 200;

@@ -17,8 +17,6 @@ import javafx.beans.binding.Bindings;
 import javafx.util.Duration;
 
 import java.io.IOException;
-import java.net.URL;
-import java.nio.file.Path;
 
 public class PopupManager {
 
@@ -87,13 +85,7 @@ public class PopupManager {
 
     // Open a popup directly from an FXML file
     public <T> T openPopup(String fxmlPath) throws IOException {
-        // FXML is normally copied onto the classpath, but the app also runs from source.
-        URL view = getClass().getResource(fxmlPath);
-        if (view == null) {
-            view = Path.of("src/pokemon/ui", fxmlPath).toUri().toURL();
-        }
-
-        FXMLLoader loader = new FXMLLoader(view);
+        FXMLLoader loader = new FXMLLoader(FxmlResources.url(fxmlPath));
 
         Region popup = loader.load();
 
