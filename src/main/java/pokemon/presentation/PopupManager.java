@@ -46,11 +46,7 @@ public class PopupManager {
     private Node previousFocus;
     private boolean previousDisabled;
 
-    public PopupManager(
-            Node mainContent,
-            StackPane popupOverlay,
-            Pane popupBackground
-    ) {
+    public PopupManager(Node mainContent, StackPane popupOverlay, Pane popupBackground) {
         this.mainContent = mainContent;
         this.popupOverlay = popupOverlay;
         this.popupBackground = popupBackground;
@@ -178,7 +174,7 @@ public class PopupManager {
                         new KeyValue(
                                 blur.radiusProperty(),
                                 BLUR_RADIUS,
-                                Interpolator.EASE_OUT
+                                Interpolator.EASE_IN
                         )
                 )
         );
