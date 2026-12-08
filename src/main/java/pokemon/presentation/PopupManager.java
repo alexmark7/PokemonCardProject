@@ -22,8 +22,8 @@ public class PopupManager {
 
     // Animation settings
     private static final double BLUR_RADIUS = 10;
-    private static final double OPEN_DURATION = 300;
-    private static final double CLOSE_DURATION = 220;
+    private static final double OPEN_DURATION = 200;
+    private static final double CLOSE_DURATION = 150;
     private static final double POPUP_SCALE = 0.95;
 
     // Popup size settings
@@ -138,9 +138,6 @@ public class PopupManager {
         blur.setInput(previousEffect);
         mainContent.setEffect(blur);
 
-        // Prevent interaction with the main view
-        mainContent.setDisable(true);
-
         // Prepare opening animation
         popupOverlay.setOpacity(0);
         popup.setScaleX(POPUP_SCALE);
@@ -156,7 +153,7 @@ public class PopupManager {
     private void animateOpening() {
         stopAnimation();
 
-        animation = new Timeline(
+        Timeline opening = new Timeline(
                 new KeyFrame(
                         Duration.millis(OPEN_DURATION),
 
@@ -186,6 +183,15 @@ public class PopupManager {
                 )
         );
 
+        // Disable the controls only after the view is blurred, so the disabled
+        // colours do not flash during the opening transition.
+        opening.setOnFinished(event -> {
+            if (animation == opening) {
+                mainContent.setDisable(true);
+            }
+        });
+
+        animation = opening;
         animation.play();
     }
 
@@ -195,6 +201,10 @@ public class PopupManager {
         }
 
         stopAnimation();
+
+        // Re-enable the controls while they are still fully blurred, so they do
+        // not pop back to their enabled colours at the end of the fade.
+        mainContent.setDisable(previousDisabled);
 
         animation = new Timeline(
                 new KeyFrame(
