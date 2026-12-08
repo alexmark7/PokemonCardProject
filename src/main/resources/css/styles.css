@@ -21,6 +21,8 @@
     -fx-text-fill: #ffffff;
 }
 
+/* JavaFX supports :focus-visible, but IntelliJ's JavaFX CSS inspection omits it. */
+/*noinspection CssInvalidPseudoSelector*/
 .button:focus-visible {
     /* From outside to inside: blue focus ring, white border, button face. */
     -fx-background-color: #233857, #ffffff, -button-face-color;
@@ -104,6 +106,7 @@
 }
 
 /* Show a ring around the type button when you reach it with Tab. */
+/*noinspection CssInvalidPseudoSelector*/
 .type-toggle:focus-visible {
     -fx-background-color: #233857, #ffffff, -type-button-color;
     -fx-background-insets: -2, 0, 0;
@@ -271,6 +274,7 @@
     -fx-background-color: #fbecef;
 }
 
+/*noinspection CssInvalidPseudoSelector*/
 .button.popup-close-button:focus-visible {
     -fx-background-color: #233857, #fbecef;
     -fx-background-insets: -2, 0;
@@ -298,8 +302,10 @@
 .type-badge {
     -fx-padding: 3 9 3 5;
     -fx-graphic-text-gap: 5;
+    -type-badge-highlight: derive(-type-badge-color, 13%);
+    -type-badge-shadow: derive(-type-badge-color, -18%);
     -fx-background-color: derive(-type-badge-color, -30%),
-        linear-gradient(to bottom, derive(-type-badge-color, 13%), derive(-type-badge-color, -18%)),
+        linear-gradient(to bottom, -type-badge-highlight, -type-badge-shadow),
         linear-gradient(from 0px 0px to 3px 3px, repeat, rgba(255, 255, 255, 0.08) 0%, transparent 65%);
     -fx-background-insets: 0, 1, 1;
     -fx-background-radius: 12, 11, 11;
@@ -346,6 +352,7 @@
     -fx-background-color: #f6e1e6;
 }
 
+/*noinspection CssInvalidPseudoSelector*/
 .toggle-button.collection-variant:focus-visible {
     -fx-background-color: #233857, #f6e1e6;
     -fx-background-insets: -2, 0;
