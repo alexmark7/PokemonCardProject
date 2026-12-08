@@ -14,7 +14,6 @@
       maxHeight="-Infinity" maxWidth="-Infinity"
       minHeight="-Infinity" minWidth="-Infinity"
       prefHeight="565.0" prefWidth="868.0"
-      stylesheets="@stylesheet.css"
       xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1">
 
    <children>
