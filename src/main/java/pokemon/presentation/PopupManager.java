@@ -77,6 +77,19 @@ public class PopupManager {
                     }
                 }
         );
+
+        // While the popup fades in, focus stays on the main view so the focused
+        // control does not visibly change. Keep its key presses away from it.
+        mainContent.addEventFilter(KeyEvent.ANY, event -> {
+            if (currentPopup == null) {
+                return;
+            }
+            if (event.getEventType() == KeyEvent.KEY_PRESSED
+                    && event.getCode() == KeyCode.ESCAPE) {
+                closePopup();
+            }
+            event.consume();
+        });
     }
 
     // Open a popup directly from an FXML file
@@ -141,7 +154,6 @@ public class PopupManager {
 
         popupOverlay.setManaged(true);
         popupOverlay.setVisible(true);
-        popupOverlay.requestFocus();
 
         animateOpening();
     }
@@ -179,10 +191,11 @@ public class PopupManager {
                 )
         );
 
-        // Disable the controls only after the view is blurred, so the disabled
-        // colours do not flash during the opening transition.
+        // Move focus and disable the controls only after the view is blurred, so
+        // the focus ring and disabled colours do not flash during the opening.
         opening.setOnFinished(event -> {
             if (animation == opening) {
+                popupOverlay.requestFocus();
                 mainContent.setDisable(true);
             }
         });
@@ -201,6 +214,11 @@ public class PopupManager {
         // Re-enable the controls while they are still fully blurred, so they do
         // not pop back to their enabled colours at the end of the fade.
         mainContent.setDisable(previousDisabled);
+
+        if (previousFocus != null) {
+            previousFocus.requestFocus();
+            previousFocus = null;
+        }
 
         animation = new Timeline(
                 new KeyFrame(
@@ -246,11 +264,6 @@ public class PopupManager {
 
             currentPopup = null;
             blur = null;
-
-            if (previousFocus != null) {
-                previousFocus.requestFocus();
-                previousFocus = null;
-            }
         });
 
         animation.play();
