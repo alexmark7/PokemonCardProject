@@ -9,9 +9,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="535.0" prefWidth="714.0" styleClass="popup-content" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pokemon.presentation.AddCardToCollectionController">
+<HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="580.0" prefWidth="714.0" styleClass="popup-content" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pokemon.presentation.AddCardToCollectionController">
    <children>
-      <VBox prefHeight="535.0" prefWidth="716.0">
+      <VBox prefHeight="580.0" prefWidth="716.0">
          <children>
             <HBox alignment="CENTER_LEFT" prefHeight="46.0" prefWidth="600.0" spacing="8.0">
                <children>
@@ -29,18 +29,21 @@
                   <Button mnemonicParsing="false" onAction="#closePopup" styleClass="popup-close-button" text="✕" />
                </children>
             </HBox>
-            <HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="451.0" prefWidth="714.0">
+            <HBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="480.0" prefWidth="714.0">
                <children>
-                  <VBox prefHeight="451.0" prefWidth="351.0">
+                  <VBox prefHeight="480.0" prefWidth="351.0" spacing="4.0">
                      <children>
                         <StackPane prefHeight="144.0" prefWidth="227.0">
                            <children>
                               <ImageView fx:id="cardImage" fitHeight="150.0" fitWidth="200.0" pickOnBounds="true" preserveRatio="true" />
                            </children>
                         </StackPane>
-                        <Text fx:id="cardName" strokeType="OUTSIDE" strokeWidth="0.0" text="Card name" />
-                        <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Normal variant" />
-                        <Pane prefHeight="26.0" prefWidth="288.0" />
+                        <Text fx:id="cardName" styleClass="card-title" strokeType="OUTSIDE" strokeWidth="0.0" text="Card name" wrappingWidth="300.0" />
+                        <Text fx:id="cardSet" styleClass="card-meta" strokeType="OUTSIDE" strokeWidth="0.0" text="Card set" wrappingWidth="300.0" />
+                        <Text fx:id="cardStats" styleClass="card-meta" strokeType="OUTSIDE" strokeWidth="0.0" text="Card stats" wrappingWidth="300.0" />
+                        <Text fx:id="cardRarity" styleClass="card-meta" strokeType="OUTSIDE" strokeWidth="0.0" text="Card rarity" wrappingWidth="300.0" />
+                        <HBox fx:id="typeBadges" alignment="CENTER_LEFT" prefHeight="28.0" spacing="6.0" />
+                        <Pane prefHeight="12.0" prefWidth="288.0" />
                         <VBox prefHeight="175.0" prefWidth="214.0">
                            <children>
                               <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Total copies owned:" />
@@ -77,9 +80,9 @@
                         </VBox>
                      </children>
                   </VBox>
-                  <HBox prefHeight="451.0" prefWidth="490.0">
+                  <HBox prefHeight="480.0" prefWidth="490.0">
                      <children>
-                        <VBox prefHeight="451.0" prefWidth="490.0">
+                        <VBox prefHeight="480.0" prefWidth="490.0">
                            <children>
                               <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Card Variant" />
                               <HBox prefHeight="30.0" prefWidth="133.0">

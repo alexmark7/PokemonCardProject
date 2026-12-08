@@ -248,3 +248,36 @@
 .popup-close-button:hover {
     -fx-background-color: #eeeeee;
 }
+
+/* Card information inside the collection popup. */
+.card-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-fill: #76182c;
+}
+
+.card-meta {
+    -fx-font-size: 0.9em;
+    -fx-fill: #515962;
+}
+
+/* Small coloured badges that show a card's Pokémon type. */
+.type-badge {
+    -fx-padding: 2 9;
+    -fx-background-radius: 10;
+    -fx-font-size: 0.8em;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.type-colorless { -fx-background-color: #8c8c8c; }
+.type-darkness  { -fx-background-color: #333333; }
+.type-dragon    { -fx-background-color: #5b4bb7; }
+.type-fairy     { -fx-background-color: #d45d8a; }
+.type-fighting  { -fx-background-color: #a33a3a; }
+.type-fire      { -fx-background-color: #c94f1d; }
+.type-grass     { -fx-background-color: #3f8a3a; }
+.type-lightning { -fx-background-color: #b8860b; }
+.type-metal     { -fx-background-color: #6e7b85; }
+.type-psychic   { -fx-background-color: #a34596; }
+.type-water     { -fx-background-color: #2f6fb0; }
