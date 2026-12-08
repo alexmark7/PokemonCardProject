@@ -109,6 +109,10 @@
                                 </HBox>
                             </VBox>
 
+                            <HBox styleClass="filter-box">
+                                <CheckBox fx:id="holoOnlyCheckBox" mnemonicParsing="false" text="Holo only" />
+                            </HBox>
+
                             <!-- Filter actions -->
                             <HBox id="filterActions" spacing="8.0">
                                 <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />

@@ -14,7 +14,8 @@
       maxHeight="-Infinity" maxWidth="-Infinity"
       minHeight="-Infinity" minWidth="-Infinity"
       prefHeight="565.0" prefWidth="868.0"
-      xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1">
+      xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="pokemon.presentation.StatisticsController">
 
    <children>
       <VBox prefHeight="511.0" prefWidth="685.0">
@@ -33,7 +34,7 @@
                   </VBox>
                </children>
             </HBox>
-            <HBox alignment="CENTER" prefHeight="47.0" prefWidth="701.0">
+            <HBox alignment="CENTER" prefHeight="47.0" prefWidth="701.0" spacing="8.0">
                <children>
                   <ButtonBar prefHeight="40.0" prefWidth="200.0">
                     <buttons>
@@ -41,8 +42,8 @@
                         <Button mnemonicParsing="false" text="Export" />
                     </buttons>
                   </ButtonBar>
-                  <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="Statestik" />
-                  <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="knap" />
+                  <Button id="statisticsCatalogueButton" mnemonicParsing="false" onAction="#openCatalogue" text="Catalogue" />
+                  <Button id="statisticsCollectionButton" mnemonicParsing="false" onAction="#openCollection" text="Collection" />
                </children>
             </HBox>
          </children>

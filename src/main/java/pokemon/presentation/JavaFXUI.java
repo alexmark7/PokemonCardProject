@@ -44,11 +44,15 @@ public class JavaFXUI extends Application {
         // Lay out the smallest window first so we know how much room the type icons need.
         root.applyCss();
         double initialWidth = Math.ceil(root.minWidth(-1));
-        double minContentHeight = Math.ceil(root.minHeight(initialWidth));
-        root.resize(initialWidth, minContentHeight);
+        double initialHeight = Math.ceil(root.minHeight(initialWidth));
+        root.resize(initialWidth, initialHeight);
         root.layout();
         controller.reserveTypeColumnWidth();
+
+        // Use the laid-out dimensions for both startup and the resize limit.
         double minContentWidth = Math.ceil(root.minWidth(-1));
+        double minContentHeight = Math.ceil(root.minHeight(minContentWidth));
+        root.setMinSize(minContentWidth, minContentHeight);
         root.setPrefSize(minContentWidth, minContentHeight);
 
         // The title bar and borders can arrive after the window opens.

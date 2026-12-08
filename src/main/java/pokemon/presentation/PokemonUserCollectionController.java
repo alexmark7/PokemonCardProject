@@ -68,9 +68,16 @@ public class PokemonUserCollectionController {
         picture.setFitWidth(CARD_WIDTH);
         picture.setFitHeight(CARD_HEIGHT);
         picture.setPreserveRatio(true);
+        HoloSheen artwork = new HoloSheen(picture);
+        artwork.setHolo(entry.getCard().isHolo());
 
         Label quantity = new Label("x" + entry.getQuantity());
-        return new VBox(picture, quantity);
+        return new VBox(artwork, quantity);
+    }
+
+    @FXML
+    private void openStatistics() {
+        ViewNavigator.showStatistics();
     }
 
     // Return to the card catalogue.

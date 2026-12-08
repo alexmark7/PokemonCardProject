@@ -109,6 +109,9 @@ public class PokemonUIController {
     private RadioButton uncollectedRadio;
 
     @FXML
+    private CheckBox holoOnlyCheckBox;
+
+    @FXML
     private TextField firstCardNumberField;
 
     @FXML
@@ -133,7 +136,7 @@ public class PokemonUIController {
 
     private int currentPage = 1;
     private int displayedStartIndex = -1;
-    private final List<ImageView> cardThumbnails = new ArrayList<>();
+    private final List<HoloSheen> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
     private PopupManager popupManager;
 
@@ -177,6 +180,7 @@ public class PokemonUIController {
         rarityFilter.valueProperty().addListener(filterChanged);
         evolutionStageFilter.valueProperty().addListener(filterChanged);
         retreatCostFilter.valueProperty().addListener(filterChanged);
+        holoOnlyCheckBox.selectedProperty().addListener(filterChanged);
         allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
             if (newToggle == uncollectedRadio) {
                 reloadCollectedCardIds();
@@ -219,6 +223,7 @@ public class PokemonUIController {
         cardFilter.setMinRetreatCost(retreatCost);
         cardFilter.setMaxRetreatCost(retreatCost);
         cardFilter.setUncollectedOnly(allCardsRadio.getToggleGroup().getSelectedToggle() == uncollectedRadio);
+        cardFilter.setHolo(holoOnlyCheckBox.isSelected() ? Boolean.TRUE : null);
         cardFilter.setMinCardNumber(parseNumberBound(firstCardNumberField.getText()));
         cardFilter.setMaxCardNumber(parseNumberBound(lastCardNumberField.getText()));
         cardFilter.setTypes(selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
@@ -262,12 +267,16 @@ public class PokemonUIController {
         // Leave room for the header, padding, and minimum gaps before sizing the icons.
         int gapCount = typeColumn.getChildren().size() - 1;
         double minimumGap = typeColumn.getSpacing();
+        // Expanded gaps must not increase the minimum height requested from the parent.
+        typeColumn.minHeightProperty().bind(Bindings.createDoubleBinding(() ->
+                typeColumn.snappedTopInset() + typeColumn.snappedBottomInset() + typeHeader.minHeight(-1)
+                        + MIN_TYPE_ICON_SIZE * typeButtons.size() + minimumGap * gapCount,
+                typeColumn.insetsProperty(), typeHeader.layoutBoundsProperty()));
         var spaceForIcons = Bindings.createDoubleBinding(() ->
-                pokemonView.getHeight() - pokemonView.snappedTopInset() - pokemonView.snappedBottomInset()
+                typeColumn.getHeight()
                         - typeColumn.snappedTopInset() - typeColumn.snappedBottomInset()
                         - typeHeader.getHeight(),
-                pokemonView.heightProperty(), pokemonView.insetsProperty(), typeColumn.insetsProperty(),
-                typeHeader.heightProperty());
+                typeColumn.heightProperty(), typeColumn.insetsProperty(), typeHeader.heightProperty());
         var wantedSize = Bindings.createDoubleBinding(() -> Math.max(MIN_TYPE_ICON_SIZE,
                 Math.floor((spaceForIcons.get() - minimumGap * gapCount) / typeButtons.size())), spaceForIcons);
         // Request the width the icons need, then reduce their size if the column is narrower.
@@ -348,6 +357,7 @@ public class PokemonUIController {
         evolutionStageFilter.getSelectionModel().clearSelection();
         retreatCostFilter.getSelectionModel().clearSelection();
         allCardsRadio.setSelected(true);
+        holoOnlyCheckBox.setSelected(false);
         firstCardNumberField.clear();
         lastCardNumberField.clear();
         setAllTypesSelected(true);
@@ -457,11 +467,9 @@ public class PokemonUIController {
             return;
         }
 
-        // Reuse visible ImageViews, changing their artwork only when the card at that slot changes.
+        // Reuse visible thumbnails, changing their artwork only when the card at that slot changes.
         while (cardThumbnails.size() < cardCount) {
-            ImageView thumbnail = new ImageView();
-            thumbnail.getStyleClass().add("card-thumbnail"); // Enables the hover animation.
-            cardThumbnails.add(thumbnail);
+            cardThumbnails.add(createThumbnail());
             thumbnailCards.add(null);
         }
         for (int index = 0; index < cardCount; index++) {
@@ -485,7 +493,7 @@ public class PokemonUIController {
                 && cardGrid.getRowConstraints().getFirst().getPrefHeight() == slotHeight
                 && cardGrid.getChildren().size() == cardCount) {
             for (int index = 0; index < cardCount; index++) {
-                ImageView thumbnail = cardThumbnails.get(index);
+                HoloSheen thumbnail = cardThumbnails.get(index);
                 GridPane.setColumnIndex(thumbnail, index % columns);
                 GridPane.setRowIndex(thumbnail, index / columns);
             }
@@ -496,7 +504,7 @@ public class PokemonUIController {
 
         // Place cards left to right, filling each row before starting the next.
         for (int index = 0; index < cardCount; index++) {
-            ImageView thumbnail = cardThumbnails.get(index);
+            HoloSheen thumbnail = cardThumbnails.get(index);
             int row = index / columns;
             int column = index % columns;
             GridPane.setColumnIndex(thumbnail, column);
@@ -521,16 +529,12 @@ public class PokemonUIController {
         }
     }
 
-    // Show the card artwork or the shared placeholder if the artwork fails to load.
-    private void setCardPicture(ImageView thumbnail, CardDetails card) {
+    private HoloSheen createThumbnail() {
+        ImageView thumbnail = new ImageView();
         thumbnail.setFitWidth(CARD_WIDTH);
         thumbnail.setFitHeight(CARD_HEIGHT);
         thumbnail.setPreserveRatio(true);
         thumbnail.setSmooth(true);
-        thumbnail.setAccessibleText(card.getName());
-        thumbnail.setUserData(card);
-        thumbnail.setOnMouseClicked(event -> openCard(card));
-
         // Give the card rounded corners with a clip that matches the displayed image size.
         Rectangle roundedClip = new Rectangle();
         roundedClip.widthProperty().bind(thumbnail.layoutBoundsProperty().map(Bounds::getWidth));
@@ -539,6 +543,18 @@ public class PokemonUIController {
         roundedClip.setArcWidth(CARD_CORNER_RADIUS * 2);
         roundedClip.setArcHeight(CARD_CORNER_RADIUS * 2);
         thumbnail.setClip(roundedClip);
+        HoloSheen artwork = new HoloSheen(thumbnail);
+        artwork.getStyleClass().add("card-thumbnail");
+        return artwork;
+    }
+
+    // Show the card artwork or the shared placeholder if the artwork fails to load.
+    private void setCardPicture(HoloSheen artwork, CardDetails card) {
+        ImageView thumbnail = artwork.image();
+        artwork.setAccessibleText(card.getName());
+        artwork.setUserData(card);
+        artwork.setOnMouseClicked(event -> openCard(card));
+        artwork.setHolo(card.isHolo());
 
         String path = card.getImagePath();
         Image image = PLACEHOLDER_IMAGE_PATH.equals(path) ? placeholderThumbnail : loadThumbnail(path);
@@ -555,7 +571,7 @@ public class PokemonUIController {
                 thumbnail.setImage(placeholderThumbnail);
             }
             image.progressProperty().addListener((observable, oldProgress, progress) -> {
-                if (progress.doubleValue() >= 1 && !image.isError() && thumbnail.getUserData() == card) {
+                if (progress.doubleValue() >= 1 && !image.isError() && artwork.getUserData() == card) {
                     thumbnail.setImage(image);
                 }
             });

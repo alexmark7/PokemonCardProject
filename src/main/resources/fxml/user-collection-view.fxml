@@ -42,7 +42,7 @@
                         <Button mnemonicParsing="false" text="4" />
                         <Button mnemonicParsing="false" text="5" />
                         <Button mnemonicParsing="false" text="20" />
-                        <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" text="Statestik" />
+                        <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#openStatistics" text="Statistik" />
                     </buttons>
                   </ButtonBar>
                   <Button alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#goBackToCatalogue" text="..." />

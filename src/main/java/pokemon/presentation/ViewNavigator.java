@@ -8,14 +8,16 @@ import pokemon.domain.card.CardCatalogue;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-// Switches the window between the card catalogue and the user's collection.
+// Switches between the catalogue, collection, and statistics views.
 final class ViewNavigator {
 
     private static final String USER_COLLECTION_VIEW = "fxml/user-collection-view.fxml";
+    private static final String STATISTICS_VIEW = "fxml/statistics-view.fxml";
 
     private static Stage stage;
     private static Parent catalogueView;
     private static Parent userCollectionView;
+    private static Parent statisticsView;
     private static CardCatalogue catalogue;
 
     private ViewNavigator() {
@@ -46,5 +48,16 @@ final class ViewNavigator {
 
     static void showCatalogue() {
         stage.getScene().setRoot(catalogueView);
+    }
+
+    static void showStatistics() {
+        if (statisticsView == null) {
+            try {
+                statisticsView = FXMLLoader.load(FxmlResources.url(STATISTICS_VIEW));
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        }
+        stage.getScene().setRoot(statisticsView);
     }
 }

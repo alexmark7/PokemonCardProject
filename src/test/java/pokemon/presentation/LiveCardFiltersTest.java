@@ -52,6 +52,22 @@ public class LiveCardFiltersTest extends Application {
 
         controller.setCatalogue(catalogue);
         expect("2014xy-5", "b-12");
+        if (((HoloSheen) grid.getChildren().getFirst()).image().getEffect() != null
+                || ((HoloSheen) grid.getChildren().getLast()).image().getEffect() == null) {
+            throw new AssertionError("Only the holo thumbnail should have a foil effect");
+        }
+        if (!(root.lookup("#holoOnlyCheckBox") instanceof CheckBox holoOnly)) {
+            throw new AssertionError("The catalogue should offer a Holo only filter");
+        }
+        holoOnly.fire();
+        expect("b-12");
+        ((TextField) root.lookup("#searchField")).setText("Pikachu");
+        expect();
+        ((Button) root.lookup("#filterAction1Button")).fire();
+        expect("2014xy-5", "b-12");
+        if (((HoloSheen) grid.getChildren().getFirst()).image().getEffect() != null) {
+            throw new AssertionError("A reused thumbnail should clear its previous foil effect");
+        }
         ((Slider) root.lookup("#hpSlider")).setValue(80);
         expect("b-12");
         ((Button) root.lookup("#filterAction1Button")).fire();
@@ -146,7 +162,7 @@ public class LiveCardFiltersTest extends Application {
                                     String series, int hp, PokemonType type, EvolutionStage stage,
                                     int retreatCost, String rarity) {
         return new CardDetails(id, name, number, setId, setId, series, Category.POKEMON,
-                hp, new ArrayList<>(List.of(type)), stage, retreatCost, rarity, false, null);
+                hp, new ArrayList<>(List.of(type)), stage, retreatCost, rarity, "b-12".equals(id), null);
     }
 
     private void expect(String... expectedIds) {

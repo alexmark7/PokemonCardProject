@@ -1,4 +1,4 @@
-/* Regular buttons and their colors when hovered, pressed, or disabled. */
+/* Shared buttons */
 .button {
     -button-border-color: #b86173;
     -button-face-color: #fff5f5;
@@ -36,7 +36,55 @@
     -fx-cursor: default;
 }
 
-/* Type buttons only show their picture. */
+/* Catalogue grid */
+.card-thumbnail {
+    -fx-cursor: hand;
+}
+
+/* Catalogue filters */
+.filter-box {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #fff8f8;
+    -fx-background-radius: 6;
+    -fx-border-color: #e1cbd0;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6;
+}
+
+.typeColumn {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #fff8f8;
+    -fx-background-radius: 6;
+    -fx-border-color: #e1cbd0;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6;
+}
+
+.filters-panel {
+    -fx-alignment: top-center;
+    -fx-spacing: 3;
+    -fx-padding: 4 7;
+    -fx-background-color: #c6cdea;
+    -fx-background-radius: 6;
+    -fx-border-color: #000000;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6;
+}
+
+#searchField:focused {
+    -fx-prompt-text-fill: transparent;
+}
+
+.hp-tick {
+    -fx-font-size: 0.85em;
+    -fx-text-fill: #515962;
+}
+
+/* Type filter buttons and icons */
 .type-toggle {
     -type-button-color: transparent;
     -fx-background-color: -type-button-color;
@@ -162,71 +210,14 @@
     -fx-background-image: url("type-icons/water.jpg");
 }
 
-/* Enlarges cards on hover. */
-.card-thumbnail {
-    -fx-scale-x: 1;
-    -fx-scale-y: 1;
-    -fx-cursor: hand;
-    transition: -fx-scale-x 120ms ease-out, -fx-scale-y 120ms ease-out;
-}
-
-.card-thumbnail:hover {
-    -fx-scale-x: 1.025;
-    -fx-scale-y: 1.025;
-}
-
-/* Give each filter its own box and keep its heading centered. */
-.filter-box {
-    -fx-alignment: top-center;
-    -fx-spacing: 3;
-    -fx-padding: 4 7;
-    -fx-background-color: #fff8f8;
-    -fx-background-radius: 6;
-    -fx-border-color: #e1cbd0;
-    -fx-border-width: 2px;
-    -fx-border-radius: 6;
-}
-
-.typeColumn {
-    -fx-alignment: top-center;
-    -fx-spacing: 3;
-    -fx-padding: 4 7;
-    -fx-background-color: #fff8f8;
-    -fx-background-radius: 6;
-    -fx-border-color: #e1cbd0;
-    -fx-border-width: 2px;
-    -fx-border-radius: 6;
-}
-
-.filters-panel {
-    -fx-alignment: top-center;
-    -fx-spacing: 3;
-    -fx-padding: 4 7;
-    -fx-background-color: #c6cdea;
-    -fx-background-radius: 6;
-    -fx-border-color: #000000;
-    -fx-border-width: 2px;
-    -fx-border-radius: 6;
-
-}
-
-/* Hide the Search hint when the field is ready for typing. */
-#searchField:focused {
-    -fx-prompt-text-fill: transparent;
-}
-
-/* Make the numbers below the HP slider a little smaller. */
-.hp-tick {
-    -fx-font-size: 0.85em;
-    -fx-text-fill: #515962;
-}
-
-/* Popup card that floats above the blurred main view. */
+/* Collection popup surface and shared styles */
 .popup-content {
     -fx-background-color: white;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
     -fx-padding: 24px;
+    -collection-muted: #625862;
+    -collection-divider: #eadde0;
 
     -fx-effect: dropshadow(
         gaussian,
@@ -238,18 +229,61 @@
     );
 }
 
-.popup-close-button {
+.collection-popup-header,
+.collection-condition-header {
+    -fx-border-color: -collection-divider;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 0 0 8 0;
+}
+
+.collection-section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #36262d;
+}
+
+.collection-secondary,
+.collection-quantity {
+    -fx-text-fill: -collection-muted;
+}
+
+.collection-owned-count {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -collection-muted;
+}
+
+/* Popup header */
+.collection-popup-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #76182c;
+}
+
+.button.popup-close-button {
     -fx-background-color: transparent;
     -fx-background-radius: 6px;
     -fx-cursor: hand;
     -fx-font-size: 16px;
 }
 
-.popup-close-button:hover {
-    -fx-background-color: #eeeeee;
+.button.popup-close-button:hover {
+    -fx-background-color: #fbecef;
 }
 
-/* Card information inside the collection popup. */
+.button.popup-close-button:focus-visible {
+    -fx-background-color: #233857, #fbecef;
+    -fx-background-insets: -2, 0;
+}
+
+/* Card preview, details, and ownership */
+.collection-card-preview {
+    -fx-background-color: #fbf4f5;
+    -fx-background-radius: 10px;
+    -fx-border-color: -collection-divider;
+    -fx-border-radius: 10px;
+}
+
 .card-title {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
@@ -261,23 +295,128 @@
     -fx-fill: #515962;
 }
 
-/* Small coloured badges that show a card's Pokémon type. */
 .type-badge {
-    -fx-padding: 2 9;
-    -fx-background-radius: 10;
-    -fx-font-size: 0.8em;
+    -fx-padding: 3 9 3 5;
+    -fx-graphic-text-gap: 5;
+    -fx-background-color: derive(-type-badge-color, -30%),
+        linear-gradient(to bottom, derive(-type-badge-color, 13%), derive(-type-badge-color, -18%)),
+        linear-gradient(from 0px 0px to 3px 3px, repeat, rgba(255, 255, 255, 0.08) 0%, transparent 65%);
+    -fx-background-insets: 0, 1, 1;
+    -fx-background-radius: 12, 11, 11;
+    -fx-font-size: 0.85em;
     -fx-font-weight: bold;
     -fx-text-fill: white;
 }
 
-.type-colorless { -fx-background-color: #8c8c8c; }
-.type-darkness  { -fx-background-color: #333333; }
-.type-dragon    { -fx-background-color: #5b4bb7; }
-.type-fairy     { -fx-background-color: #d45d8a; }
-.type-fighting  { -fx-background-color: #a33a3a; }
-.type-fire      { -fx-background-color: #c94f1d; }
-.type-grass     { -fx-background-color: #3f8a3a; }
-.type-lightning { -fx-background-color: #b8860b; }
-.type-metal     { -fx-background-color: #6e7b85; }
-.type-psychic   { -fx-background-color: #a34596; }
-.type-water     { -fx-background-color: #2f6fb0; }
+.type-colorless { -type-badge-color: #5f626a; }
+.type-darkness  { -type-badge-color: #343443; }
+.type-dragon    { -type-badge-color: #56439b; }
+.type-fairy     { -type-badge-color: #a33b67; }
+.type-fighting  { -type-badge-color: #9f3d32; }
+.type-fire      { -type-badge-color: #a84221; }
+.type-grass     { -type-badge-color: #397137; }
+.type-lightning { -type-badge-color: #815d12; }
+.type-metal     { -type-badge-color: #526372; }
+.type-psychic   { -type-badge-color: #8e3d83; }
+.type-water     { -type-badge-color: #2d6598; }
+
+.collection-ownership {
+    -fx-border-color: -collection-divider;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 10 0 0 0;
+}
+
+/* Variant selector and draft total */
+.toggle-button.collection-variant {
+    -fx-background-color: #f6f0f1;
+    -fx-background-radius: 7px;
+    -fx-padding: 6 14;
+    -fx-text-fill: -collection-muted;
+    -fx-opacity: 1;
+    -fx-cursor: hand;
+}
+
+.toggle-button.collection-variant:selected {
+    -fx-background-color: #f6e1e6;
+    -fx-text-fill: #76182c;
+    -fx-font-weight: bold;
+}
+
+.toggle-button.collection-variant:hover {
+    -fx-background-color: #f6e1e6;
+}
+
+.toggle-button.collection-variant:focus-visible {
+    -fx-background-color: #233857, #f6e1e6;
+    -fx-background-insets: -2, 0;
+}
+
+.collection-variant-summary {
+    -fx-background-color: #fff8f8;
+    -fx-background-radius: 8px;
+    -fx-border-color: -collection-divider;
+    -fx-border-radius: 8px;
+    -fx-padding: 10 12;
+}
+
+/* Condition rows and quantity controls */
+.collection-condition-row {
+    -fx-border-color: -collection-divider;
+    -fx-border-width: 0 0 1 0;
+    -fx-min-height: 43px;
+}
+
+.collection-condition-dot {
+    -fx-background-radius: 4px;
+    -fx-min-width: 8px;
+    -fx-max-width: 8px;
+    -fx-min-height: 8px;
+    -fx-max-height: 8px;
+}
+
+.condition-mint         { -fx-background-color: #348568; }
+.condition-near-mint    { -fx-background-color: #648448; }
+.condition-excellent    { -fx-background-color: #387bb1; }
+.condition-good         { -fx-background-color: #8d801e; }
+.condition-light-played { -fx-background-color: #b77b22; }
+.condition-played       { -fx-background-color: #bd6b48; }
+.condition-poor         { -fx-background-color: #b45a68; }
+
+.collection-quantity {
+    -fx-alignment: center;
+    -fx-min-width: 32px;
+}
+
+.button.collection-stepper {
+    -fx-background-radius: 100px;
+    -fx-min-width: 28px;
+    -fx-min-height: 28px;
+    -fx-padding: 0;
+    -fx-font-size: 16px;
+}
+
+.button.collection-stepper:disabled {
+    -button-border-color: #dcced2;
+    -button-face-color: #faf5f6;
+    -fx-text-fill: -collection-muted;
+}
+
+/* Popup footer action */
+.button.collection-add {
+    -fx-font-weight: bold;
+    -fx-padding: 8 14;
+    -button-border-color: #76182c;
+    -button-face-color: #922039;
+    -fx-text-fill: white;
+}
+
+.button.collection-add:hover,
+.button.collection-add:pressed {
+    -button-face-color: #76182c;
+}
+
+.button.collection-add:disabled {
+    -button-border-color: #c9bfc4;
+    -button-face-color: #f1edef;
+    -fx-text-fill: #685c63;
+}
