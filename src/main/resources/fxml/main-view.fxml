@@ -94,9 +94,8 @@
                             <VBox styleClass="filter-box">
                                 <Label text="Collection status" />
                                 <VBox maxWidth="-Infinity" spacing="4.0">
-                                    <RadioButton id="collectedRadio" mnemonicParsing="false" text="Collected" toggleGroup="$collectionStatusGroup" />
-                                    <RadioButton id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" toggleGroup="$collectionStatusGroup" />
                                     <RadioButton fx:id="allCardsRadio" mnemonicParsing="false" selected="true" text="All" toggleGroup="$collectionStatusGroup" />
+                                    <RadioButton fx:id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" toggleGroup="$collectionStatusGroup" />
                                 </VBox>
                             </VBox>
 

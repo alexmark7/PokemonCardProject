@@ -34,12 +34,16 @@ import pokemon.domain.card.CardDetails;
 import pokemon.domain.card.CardFilter;
 import pokemon.domain.card.EvolutionStage;
 import pokemon.domain.card.Expansion;
+import pokemon.domain.card.PokemonType;
+import pokemon.domain.collection.CollectionCardDetails;
+import pokemon.persistence.UserFileReader;
 
 import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class PokemonUIController {
 
@@ -104,6 +108,9 @@ public class PokemonUIController {
     private RadioButton allCardsRadio;
 
     @FXML
+    private RadioButton uncollectedRadio;
+
+    @FXML
     private TextField firstCardNumberField;
 
     @FXML
@@ -123,6 +130,7 @@ public class PokemonUIController {
     private List<CardDetails> allCards = List.of();
     private final List<CardDetails> thumbnailCards = new ArrayList<>();
     private final CardFilter cardFilter = new CardFilter();
+    private boolean updatingFilters;
 
     private int currentPage = 1;
     private int displayedStartIndex = -1;
@@ -159,17 +167,73 @@ public class PokemonUIController {
         hpSlider.valueProperty().addListener((observable, oldValue, value) ->
                 hpLabel.setText("HP: " + Math.round(value.doubleValue())));
 
-        // Update Cards being viewed when using search
-        searchField.textProperty().addListener(
-                (observable, oldText, newText) -> {
-                    cardFilter.setName(newText);
-                    gridCards = cardFilter.filterCards(allCards);
-                    currentPage = 1;
-                    updateCardGrid();
-                });
-
         setUpTypeButtons();
-        setAllTypesSelected(true);
+        updateFiltersTogether(() -> setAllTypesSelected(true));
+
+        InvalidationListener filterChanged = observable -> refreshFilters();
+        searchField.textProperty().addListener(filterChanged);
+        expansionFilter.valueProperty().addListener(filterChanged);
+        hpSlider.valueProperty().addListener(filterChanged);
+        seriesFilter.valueProperty().addListener(filterChanged);
+        rarityFilter.valueProperty().addListener(filterChanged);
+        evolutionStageFilter.valueProperty().addListener(filterChanged);
+        retreatCostFilter.valueProperty().addListener(filterChanged);
+        allCardsRadio.getToggleGroup().selectedToggleProperty().addListener(filterChanged);
+        firstCardNumberField.textProperty().addListener(filterChanged);
+        lastCardNumberField.textProperty().addListener(filterChanged);
+    }
+
+    private void refreshFilters() {
+        if (updatingFilters) {
+            return;
+        }
+        Expansion expansion = expansionFilter.getValue();
+        EvolutionStage stage = evolutionStageFilter.getValue();
+        int minHp = (int) Math.round(hpSlider.getValue());
+        Integer retreatCost = retreatCostFilter.getValue();
+        List<PokemonType> selectedTypes = typeButtons.stream()
+                .filter(ToggleButton::isSelected)
+                .map(button -> PokemonType.parse(button.getText()))
+                .toList();
+
+        cardFilter.setName(searchField.getText());
+        cardFilter.setSets(expansion == null ? List.of() : List.of(expansion.getId()));
+        cardFilter.setMinHP(minHp == 0 ? null : minHp);
+        cardFilter.setSeries(seriesFilter.getValue());
+        cardFilter.setRarity(rarityFilter.getValue());
+        cardFilter.setStages(stage == null ? List.of() : List.of(stage));
+        cardFilter.setMinRetreatCost(retreatCost);
+        cardFilter.setMaxRetreatCost(retreatCost);
+        cardFilter.setUncollectedOnly(allCardsRadio.getToggleGroup().getSelectedToggle() == uncollectedRadio);
+        cardFilter.setMinCardNumber(parseNumberBound(firstCardNumberField.getText()));
+        cardFilter.setMaxCardNumber(parseNumberBound(lastCardNumberField.getText()));
+        cardFilter.setTypes(selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
+
+        gridCards = selectedTypes.isEmpty() ? List.of() : cardFilter.filterCards(allCards);
+        currentPage = 1;
+        updateCardGrid();
+    }
+
+    private static Integer parseNumberBound(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text.trim());
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
+    // Bulk changes should only filter the catalogue once.
+    private void updateFiltersTogether(Runnable changes) {
+        updatingFilters = true;
+        try {
+            changes.run();
+        } finally {
+            updatingFilters = false;
+        }
+        refreshFilters();
     }
 
     // Size the type icons to fit the window and keep the All checkbox in sync.
@@ -206,7 +270,10 @@ public class PokemonUIController {
             Region icon = (Region) button.getGraphic();
             icon.setShape(new Circle(1));
             setTypeIconSize(icon, size);
-            button.selectedProperty().addListener((observable, oldValue, selected) -> updateAllTypesCheckBox());
+            button.selectedProperty().addListener((observable, oldValue, selected) -> {
+                updateAllTypesCheckBox();
+                refreshFilters();
+            });
         }
     }
 
@@ -217,7 +284,7 @@ public class PokemonUIController {
 
     @FXML
     private void toggleAllTypes() {
-        setAllTypesSelected(allTypesCheckBox.isSelected());
+        updateFiltersTogether(() -> setAllTypesSelected(allTypesCheckBox.isSelected()));
     }
 
     private void setAllTypesSelected(boolean selected) {
@@ -253,6 +320,10 @@ public class PokemonUIController {
     // Reset the filters to their defaults and select every type again.
     @FXML
     private void clearFilters() {
+        updateFiltersTogether(this::resetFilterControls);
+    }
+
+    private void resetFilterControls() {
         searchField.clear();
         expansionFilter.getSelectionModel().clearSelection();
         hpSlider.setValue(hpSlider.getMin());
@@ -297,26 +368,30 @@ public class PokemonUIController {
     }
 
     private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
-        menu.getItems().setAll(choices);
+        List<T> items = new ArrayList<>(choices.size() + 1);
         // A blank option lets the user clear the selection.
-        menu.getItems().addFirst(null);
+        items.add(null);
+        items.addAll(choices);
+        menu.getItems().setAll(items);
+        menu.getSelectionModel().clearSelection();
+        menu.setValue(null);
     }
 
     // Card grid and thumbnails
 
     // Refresh filter choices and rebuild the grid from the catalogue.
     void setCatalogue(CardCatalogue catalogue) {
-        populateFilters(catalogue);
         allCards = catalogue.getCards();
-        gridCards = cardFilter.filterCards(allCards);
-        currentPage = 1;
+        cardFilter.setCollectedCardIds(UserFileReader.importFromCSV(catalogue).stream()
+                .map(CollectionCardDetails::getCardId)
+                .collect(Collectors.toSet()));
         displayedStartIndex = -1;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
         cardThumbnails.clear();
         thumbnailCards.clear();
         cardGrid.getChildren().clear();
         placeholderThumbnail = allCards.isEmpty() ? null : loadThumbnail(PLACEHOLDER_IMAGE_PATH);
-        updateCardGrid();
+        updateFiltersTogether(() -> populateFilters(catalogue));
     }
 
     private void updateCardGrid() {

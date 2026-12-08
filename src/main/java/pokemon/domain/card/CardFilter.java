@@ -2,8 +2,10 @@ package pokemon.domain.card;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class CardFilter {
 
@@ -22,6 +24,10 @@ public class CardFilter {
     private Integer maxHP;
     private Integer minRetreatCost;
     private Integer maxRetreatCost;
+    private Integer minCardNumber;
+    private Integer maxCardNumber;
+    private Set<String> collectedCardIds = new HashSet<>();
+    private boolean uncollectedOnly;
 
     public ArrayList<CardDetails> filterCards(List<CardDetails> cards) {
         ArrayList<CardDetails> results = new ArrayList<>();
@@ -39,9 +45,29 @@ public class CardFilter {
         if (name != null && !name.isBlank()) {
             String query = name.trim().toLowerCase(Locale.ROOT);
             boolean matchesName = card.getName().toLowerCase(Locale.ROOT).contains(query);
-            boolean matchesNumber = card.getNumber().toLowerCase(Locale.ROOT).contains(query);
+            boolean matchesNumber = card.getNumber() != null
+                    && card.getNumber().toLowerCase(Locale.ROOT).contains(query);
 
             if (!matchesName && !matchesNumber){
+                return false;
+            }
+        }
+
+        if (uncollectedOnly && collectedCardIds.contains(card.getId())) {
+            return false;
+        }
+
+        if (minCardNumber != null || maxCardNumber != null) {
+            if (card.getNumber() == null) {
+                return false;
+            }
+            try {
+                int cardNumber = Integer.parseInt(card.getNumber().trim());
+                if ((minCardNumber != null && cardNumber < minCardNumber)
+                        || (maxCardNumber != null && cardNumber > maxCardNumber)) {
+                    return false;
+                }
+            } catch (NumberFormatException exception) {
                 return false;
             }
         }
@@ -204,5 +230,21 @@ public class CardFilter {
 
     public void setMaxRetreatCost(Integer maxRetreatCost) {
         this.maxRetreatCost = maxRetreatCost;
+    }
+
+    public void setMinCardNumber(Integer minCardNumber) {
+        this.minCardNumber = minCardNumber;
+    }
+
+    public void setMaxCardNumber(Integer maxCardNumber) {
+        this.maxCardNumber = maxCardNumber;
+    }
+
+    public void setCollectedCardIds(Set<String> collectedCardIds) {
+        this.collectedCardIds = collectedCardIds == null ? new HashSet<>() : new HashSet<>(collectedCardIds);
+    }
+
+    public void setUncollectedOnly(boolean uncollectedOnly) {
+        this.uncollectedOnly = uncollectedOnly;
     }
 }
