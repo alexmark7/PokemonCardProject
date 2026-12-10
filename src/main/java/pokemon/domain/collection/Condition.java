@@ -1,13 +1,15 @@
 package pokemon.domain.collection;
 
-// The six conditions a card can be in, in the order they sort
+// The conditions a card can be in, in the order they sort
 public enum Condition {
 
     MINT("Mint"),
     NEAR_MINT("Near Mint"),
     EXCELLENT("Excellent"),
     GOOD("Good"),
+    LIGHT_PLAYED("Light Played"),
     PLAYED("Played"),
+    POOR("Poor"),
     DAMAGED("Damaged");
 
     private String displayName;
@@ -23,24 +25,12 @@ public enum Condition {
             return null;
         }
 
-        String text = value.trim().toLowerCase();
-
-        switch (text) {
-            case "mint":
-                return MINT;
-            case "near mint":
-                return NEAR_MINT;
-            case "excellent":
-                return EXCELLENT;
-            case "good":
-                return GOOD;
-            case "played":
-                return PLAYED;
-            case "damaged":
-                return DAMAGED;
-            default:
-                return null;
+        for (Condition condition : values()) {
+            if (condition.displayName.equalsIgnoreCase(value.trim())) {
+                return condition;
+            }
         }
+        return null;
     }
 
     @Override

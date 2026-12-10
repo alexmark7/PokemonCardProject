@@ -10,8 +10,8 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Text?>
 
-<VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
-      prefHeight="624.0" prefWidth="800.0" spacing="20.0" styleClass="popup-content"
+<VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="624.0" minWidth="-Infinity"
+      prefWidth="800.0" spacing="20.0" styleClass="popup-content"
       xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="pokemon.presentation.AddCardToCollectionController">
    <HBox alignment="CENTER_LEFT" styleClass="collection-popup-header">
@@ -28,9 +28,12 @@
          </StackPane>
          <VBox spacing="3.0">
             <Text fx:id="cardName" styleClass="card-title" wrappingWidth="256.0" />
-            <Text fx:id="cardSet" styleClass="card-meta" wrappingWidth="256.0" />
+             <Text fx:id="cardSet" styleClass="card-meta" wrappingWidth="256.0" />
+             <Text fx:id="cardSeries" styleClass="card-meta" wrappingWidth="256.0" />
             <Text fx:id="cardStats" styleClass="card-meta" wrappingWidth="256.0" />
             <Text fx:id="cardRarity" styleClass="card-meta" wrappingWidth="256.0" />
+            <Text fx:id="cardEvolvesFrom" styleClass="card-meta" wrappingWidth="256.0" />
+            <Text fx:id="cardEvolvesTo" styleClass="card-meta" wrappingWidth="256.0" />
             <HBox fx:id="typeBadges" alignment="CENTER_LEFT" spacing="6.0" />
          </VBox>
          <VBox spacing="6.0" styleClass="collection-ownership">
@@ -55,19 +58,24 @@
       <VBox spacing="14.0" HBox.hgrow="ALWAYS">
          <VBox spacing="8.0">
             <Label styleClass="collection-section-title" text="Card variant" />
-            <HBox spacing="6.0">
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
                <ToggleButton fx:id="normalVariant" mnemonicParsing="false" styleClass="collection-variant" text="Normal" />
                <ToggleButton fx:id="holoVariant" mnemonicParsing="false" styleClass="collection-variant" text="Holo" />
+               <Region HBox.hgrow="ALWAYS" />
+               <ToggleButton fx:id="wishlistStar" disable="true" mnemonicParsing="false" onAction="#toggleWishlist"
+                             styleClass="collection-variant" text="☆ Wishlist" />
             </HBox>
          </VBox>
          <HBox alignment="CENTER_LEFT" spacing="20.0" styleClass="collection-variant-summary">
             <Label styleClass="collection-secondary" text="Copies to add" />
             <Region HBox.hgrow="ALWAYS" />
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <HBox alignment="CENTER_LEFT" spacing="8.0" visible="${normalVariant.visible}"
+                  managed="${normalVariant.visible}">
                <Label styleClass="collection-secondary" text="Normal" />
                <Label fx:id="normalDraftQuantity" styleClass="collection-owned-count" text="0" />
             </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <HBox alignment="CENTER_LEFT" spacing="8.0" visible="${holoVariant.visible}"
+                  managed="${holoVariant.visible}">
                <Label styleClass="collection-secondary" text="Holo" />
                <Label fx:id="holoDraftQuantity" styleClass="collection-owned-count" text="0" />
             </HBox>
@@ -81,7 +89,7 @@
          </VBox>
          <HBox alignment="CENTER_RIGHT" spacing="12.0">
             <Label fx:id="addStatus" styleClass="collection-secondary" />
-            <Button fx:id="addButton" disable="true" mnemonicParsing="false" onAction="#showAddStatus"
+            <Button fx:id="addButton" disable="true" mnemonicParsing="false" onAction="#saveDraft"
                     styleClass="collection-add" text="Add to collection" />
          </HBox>
       </VBox>

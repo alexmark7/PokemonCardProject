@@ -11,6 +11,7 @@ import javafx.scene.effect.Effect;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -65,6 +66,16 @@ public class PopupManager {
 
         // Close when clicking outside the popup
         popupBackground.setOnMouseClicked(event -> closePopup());
+        popupOverlay.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
+            if (currentPopup == null || event.getTarget() == popupBackground) {
+                return;
+            }
+            var popupBounds = currentPopup.localToScene(currentPopup.getLayoutBounds());
+            if (!popupBounds.contains(event.getSceneX(), event.getSceneY())) {
+                closePopup();
+                event.consume();
+            }
+        });
 
         // Close when pressing Escape
         popupOverlay.addEventFilter(

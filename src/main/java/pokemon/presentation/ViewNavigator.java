@@ -16,16 +16,17 @@ final class ViewNavigator {
     private static Stage stage;
     private static Parent catalogueView;
     private static Parent statisticsView;
-    private static CardCatalogue catalogue;
+    private static StatisticsController statisticsController;
 
     private ViewNavigator() {
     }
 
     // Keep the catalogue view so going back returns to the same window state.
-    static void initialize(Stage stage, Parent catalogueView, CardCatalogue catalogue) {
+    static void initialize(Stage stage, Parent catalogueView, CardCatalogue catalogue,
+                           PokemonUIController catalogueController) {
         ViewNavigator.stage = stage;
         ViewNavigator.catalogueView = catalogueView;
-        ViewNavigator.catalogue = catalogue;
+        preloadStatistics(catalogue, catalogueController);
     }
 
     // Return to the existing catalogue without reloading its FXML.
@@ -33,22 +34,39 @@ final class ViewNavigator {
         stage.getScene().setRoot(catalogueView);
     }
 
-    // Load the statistics view once, then reuse it on later visits.
-    static void showStatistics() {
-        if (statisticsView == null) {
-            try {
-                FXMLLoader loader = new FXMLLoader(FxmlResources.url(STATISTICS_VIEW));
-                Parent root = loader.load();
-                StatisticsController controller = loader.getController();
-                controller.setCatalogue(catalogue);
-
-                // Preview only; replace with setData(realData) when connected.
-                controller.showDemo();
-                statisticsView = root;
-            } catch (IOException exception) {
-                throw new UncheckedIOException(exception);
-            }
+    static void collectionSaved() {
+        if (statisticsController != null) {
+            statisticsController.reloadImportedCollection();
         }
+    }
+
+    private static void preloadStatistics(CardCatalogue catalogue, PokemonUIController catalogueController) {
+        try {
+            FXMLLoader loader = new FXMLLoader(FxmlResources.url(STATISTICS_VIEW));
+            Parent root = loader.load();
+            StatisticsController controller = loader.getController();
+            controller.setExpansionAction(expansion -> {
+                showCatalogue();
+                catalogueController.showExpansionWithCollectionProgress(expansion.setId());
+            });
+            controller.setTypeAction(type -> {
+                showCatalogue();
+                catalogueController.showTypeWithCollectionProgress(type);
+            });
+            controller.setNonPokemonAction(() -> {
+                showCatalogue();
+                catalogueController.showNonPokemonWithCollectionProgress();
+            });
+            controller.setCatalogue(catalogue);
+            statisticsController = controller;
+            statisticsView = root;
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    static void showStatistics() {
+        statisticsController.refreshExpansionsIfChanged();
         stage.getScene().setRoot(statisticsView);
     }
 }

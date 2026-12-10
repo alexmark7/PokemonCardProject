@@ -10,6 +10,15 @@ import java.util.Set;
 public class CardFilter {
 
     public enum HoloMode { ALL, HOLO_ONLY, EXCLUDE_HOLO }
+    public enum CategoryMode {
+        ALL("All card categories"), POKEMON("Pokémon"), NON_POKEMON("Non-Pokémon");
+
+        private final String label;
+
+        CategoryMode(String label) { this.label = label; }
+
+        @Override public String toString() { return label; }
+    }
 
     // Search
     private String name;
@@ -32,7 +41,12 @@ public class CardFilter {
     private Integer minCardNumber;
     private Integer maxCardNumber;
     private Set<String> collectedCardIds = new HashSet<>();
-    private boolean uncollectedOnly;
+    private boolean collectedOnly;
+    private CategoryMode categoryMode = CategoryMode.ALL;
+
+    public void setCategoryMode(CategoryMode categoryMode) {
+        this.categoryMode = categoryMode;
+    }
 
     public ArrayList<CardDetails> filterCards(List<CardDetails> cards) {
         ArrayList<CardDetails> results = new ArrayList<>();
@@ -45,6 +59,11 @@ public class CardFilter {
     }
 
     public boolean matches(CardDetails card) {
+        Category category = card.getCategory();
+        if ((categoryMode == CategoryMode.POKEMON && category != Category.POKEMON)
+                || (categoryMode == CategoryMode.NON_POKEMON && category != Category.TRAINER && category != Category.ENERGY)) {
+            return false;
+        }
 
         // Search
         if (name != null && !name.isBlank()) {
@@ -58,7 +77,7 @@ public class CardFilter {
             }
         }
 
-        if (uncollectedOnly && collectedCardIds.contains(card.getId())) {
+        if (collectedOnly && !collectedCardIds.contains(card.getId())) {
             return false;
         }
 
@@ -92,9 +111,7 @@ public class CardFilter {
         }
 
         // Holographic
-        if ((holoMode == HoloMode.HOLO_ONLY && !card.isHolo())
-                || (holoMode == HoloMode.EXCLUDE_HOLO && card.isHolo())
-                || (holoMode == HoloMode.ALL && holo != null && holo != card.isHolo())) {
+        if (holo != null && !card.hasFinish(holo)) {
             return false;
         }
 
@@ -273,7 +290,7 @@ public class CardFilter {
         this.collectedCardIds = collectedCardIds == null ? new HashSet<>() : new HashSet<>(collectedCardIds);
     }
 
-    public void setUncollectedOnly(boolean uncollectedOnly) {
-        this.uncollectedOnly = uncollectedOnly;
+    public void setCollectedOnly(boolean collectedOnly) {
+        this.collectedOnly = collectedOnly;
     }
 }

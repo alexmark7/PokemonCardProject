@@ -13,29 +13,27 @@
         <ToggleGroup fx:id="periodGroup"/>
     </fx:define>
     <top>
-        <VBox spacing="10" styleClass="stats-header">
-            <HBox alignment="CENTER_LEFT" spacing="10">
-                <Button text="Back" onAction="#goBack"/>
-                <Label text="Collection statistics" styleClass="stats-title"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Import" onAction="#importCollection"/>
-                <Button text="Export" onAction="#exportCollection"/>
-            </HBox>
-            <HBox spacing="8">
-                <ToggleButton text="Overview" toggleGroup="$navigationGroup" selected="true" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="Expansions" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="Types" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="Conditions" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="Rarity &amp; duplicates" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <ToggleButton text="History" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            </HBox>
-        </VBox>
+        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="stats-header">
+            <Label text="Collection statistics" styleClass="stats-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="collectionStatus" styleClass="stats-muted" visible="false" managed="false"/>
+            <Button text="Import" onAction="#importCollection"/>
+            <Button text="Export" onAction="#exportCollection"/>
+        </HBox>
     </top>
     <bottom>
-        <Label fx:id="collectionStatus" styleClass="stats-muted" visible="false" managed="false"/>
+        <HBox alignment="CENTER_LEFT" spacing="40" styleClass="stats-footer">
+            <HBox spacing="8" HBox.hgrow="ALWAYS">
+                <ToggleButton text="Overview" toggleGroup="$navigationGroup" selected="true" styleClass="stats-toggle" maxWidth="180" HBox.hgrow="ALWAYS"/>
+                <ToggleButton text="Expansions" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="180" HBox.hgrow="ALWAYS"/>
+                <ToggleButton text="Types" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="180" HBox.hgrow="ALWAYS"/>
+                <ToggleButton text="Conditions, rarity &amp; duplicates" toggleGroup="$navigationGroup" styleClass="stats-toggle" maxWidth="320" HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <Button text="Back" onAction="#goBack"/>
+        </HBox>
     </bottom>
     <center>
-        <StackPane fx:id="statisticsContent">
+        <StackPane fx:id="statisticsContent" minHeight="0">
             <VBox fx:id="overviewPane" spacing="12">
                 <GridPane hgap="12" styleClass="stats-kpis">
                     <columnConstraints>
@@ -108,8 +106,12 @@
                     <VBox fx:id="expansionFacts" spacing="8"/>
                     <Separator/>
                     <Label text="Series completion" styleClass="stats-section-title"/>
-                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="stats-scroll">
-                        <content><VBox fx:id="seriesProgress" spacing="10"/></content>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="stats-scroll, stats-scroll-frame">
+                        <content>
+                            <VBox fx:id="seriesProgress" spacing="10">
+                                <padding><Insets top="5" right="6" bottom="5" left="6"/></padding>
+                            </VBox>
+                        </content>
                     </ScrollPane>
                 </VBox>
                 <VBox spacing="10" HBox.hgrow="ALWAYS" minWidth="0">
@@ -118,8 +120,12 @@
                         <Label text="Sort by"/><ComboBox fx:id="sortFilter" prefWidth="180"/>
                         <Region HBox.hgrow="ALWAYS"/><Label fx:id="expansionCount" styleClass="stats-muted"/>
                     </HBox>
-                    <ScrollPane fx:id="expansionScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="stats-scroll">
-                        <content><TilePane fx:id="expansionTiles" hgap="10" vgap="10" prefColumns="2" alignment="TOP_LEFT" tileAlignment="TOP_LEFT"/></content>
+                    <ScrollPane fx:id="expansionScroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="stats-scroll, stats-scroll-frame">
+                        <content>
+                            <TilePane fx:id="expansionTiles" hgap="10" vgap="10" prefColumns="2" alignment="TOP_LEFT" tileAlignment="TOP_LEFT">
+                                <padding><Insets top="7" right="7" bottom="7" left="7"/></padding>
+                            </TilePane>
+                        </content>
                     </ScrollPane>
                 </VBox>
             </HBox>

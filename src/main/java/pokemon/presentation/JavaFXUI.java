@@ -39,7 +39,7 @@ public class JavaFXUI extends Application {
         Scene scene = new Scene(root);
         scene.getStylesheets().add(FxmlResources.url("css/styles.css").toExternalForm());
         stage.setScene(scene);
-        ViewNavigator.initialize(stage, root, catalogue);
+        ViewNavigator.initialize(stage, root, catalogue, controller);
 
         // Lay out the smallest window first so we know how much room the type icons need.
         root.applyCss();

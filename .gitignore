@@ -30,4 +30,5 @@ bin/
 ### Local-only project files ###
 /backup/
 /src/test/
+/data/wishlist.csv
 

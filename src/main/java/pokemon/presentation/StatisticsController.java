@@ -1,26 +1,38 @@
 package pokemon.presentation;
 
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.chart.*;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Arc;
+import javafx.scene.shape.Circle;
 import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.card.CardDetails;
+import pokemon.domain.card.PokemonType;
 import pokemon.domain.collection.CollectionCardDetails;
 import pokemon.domain.statistics.StatisticsData;
 import pokemon.domain.statistics.StatisticsDemoData;
 import pokemon.domain.statistics.StatisticsData.*;
 import pokemon.persistence.UserFileReader;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class StatisticsController {
     @FXML private ToggleGroup navigationGroup, periodGroup;
@@ -34,24 +46,46 @@ public class StatisticsController {
     @FXML private Arc completionArc;
     @FXML private LineChart<String, Number> growthChart;
     @FXML private CategoryAxis growthXAxis;
+    private final Tooltip growthTooltip = new Tooltip();
+    private static final PseudoClass GROWTH_ACTIVE = PseudoClass.getPseudoClass("growth-active");
+    private String activeGrowthDate;
 
     private StatisticsData data = StatisticsData.empty();
     private CardCatalogue catalogue;
+    private List<ExpansionProgress> catalogueExpansions = List.of();
     private List<CollectionCardDetails> collection = List.of();
+    private CollectionVersion collectionVersion;
     private Consumer<ExpansionProgress> expansionAction;
+    private Consumer<PokemonType> typeAction;
+    private Runnable nonPokemonAction;
+    private boolean expansionTilesDirty = true;
     private static final String ALL_SERIES = "All series";
     private static final String COMPLETION = "Highest completion";
     private static final String MISSING = "Fewest missing";
     private static final String OWNED = "Most owned";
     private static final String NAME = "Alphabetical";
+    private static final Path COLLECTION_FILE = Path.of("data/collection.csv");
+
+    private record CollectionVersion(Object fileKey, FileTime modified, long size) {}
 
     @FXML private void initialize() {
         keepSelection(navigationGroup, this::showSelectedView);
         keepSelection(periodGroup, this::updateGrowthChart);
+        growthChart.setOnMouseMoved(this::showGrowthTooltip);
+        growthTooltip.setStyle("-fx-font-size: 14px; -fx-padding: 10 14; "
+                + "-fx-background-color: #24365e; -fx-text-fill: #fffcf4; -fx-background-radius: 6;");
+        growthChart.setOnMouseExited(event -> clearGrowthHover());
+        growthChart.sceneProperty().addListener((obs, old, scene) -> clearGrowthHover());
         sortFilter.getItems().setAll(COMPLETION, MISSING, OWNED, NAME);
         sortFilter.setValue(COMPLETION);
-        seriesFilter.valueProperty().addListener((obs, old, value) -> renderExpansionTiles());
-        sortFilter.valueProperty().addListener((obs, old, value) -> renderExpansionTiles());
+        seriesFilter.valueProperty().addListener((obs, old, value) -> {
+            expansionTilesDirty = true;
+            renderExpansionTiles();
+        });
+        sortFilter.valueProperty().addListener((obs, old, value) -> {
+            expansionTilesDirty = true;
+            renderExpansionTiles();
+        });
         expansionScroll.viewportBoundsProperty().addListener((obs, old, bounds) -> resizeExpansionTiles());
         setData(StatisticsData.empty());
     }
@@ -66,9 +100,10 @@ public class StatisticsController {
 
     public void setData(StatisticsData data) {
         this.data = Objects.requireNonNull(data);
+        expansionTilesDirty = true;
         String previousSeries = seriesFilter.getValue();
         seriesFilter.getItems().setAll(ALL_SERIES);
-        seriesFilter.getItems().addAll(data.expansions().stream().map(ExpansionProgress::series).distinct().sorted().toList());
+        seriesFilter.getItems().addAll(expansions().stream().map(ExpansionProgress::series).distinct().sorted().toList());
         seriesFilter.setValue(seriesFilter.getItems().contains(previousSeries) ? previousSeries : ALL_SERIES);
         updateOverview();
         renderExpansionSummary();
@@ -82,6 +117,51 @@ public class StatisticsController {
 
     void setCatalogue(CardCatalogue catalogue) {
         this.catalogue = catalogue;
+        collectionVersion = readCollectionVersion();
+        catalogueExpansions = buildExpansionProgress(UserFileReader.readCollectedCardIds(catalogue));
+        showDemo();
+    }
+
+    void refreshExpansionsIfChanged() {
+        CollectionVersion version = readCollectionVersion();
+        if (!Objects.equals(collectionVersion, version)) {
+            collectionVersion = version;
+            updateExpansionProgress(UserFileReader.readCollectedCardIds(catalogue));
+        }
+    }
+
+    private static CollectionVersion readCollectionVersion() {
+        try {
+            var attributes = Files.readAttributes(COLLECTION_FILE, BasicFileAttributes.class);
+            return new CollectionVersion(attributes.fileKey(), attributes.lastModifiedTime(), attributes.size());
+        } catch (IOException exception) {
+            return null;
+        }
+    }
+
+    private void updateExpansionProgress(Set<String> owned) {
+        var updated = buildExpansionProgress(owned);
+        if (!catalogueExpansions.equals(updated)) {
+            catalogueExpansions = updated;
+            setData(data);
+        }
+    }
+
+    private List<ExpansionProgress> buildExpansionProgress(Set<String> owned) {
+        Map<String, List<CardDetails>> cardsBySet = new LinkedHashMap<>();
+        for (CardDetails card : catalogue.getCards()) {
+            cardsBySet.computeIfAbsent(card.getSetId(), key -> new ArrayList<>()).add(card);
+        }
+        return cardsBySet.values().stream().map(cards -> {
+            CardDetails first = cards.getFirst();
+            long count = cards.stream().map(CardDetails::getId).filter(owned::contains).distinct().count();
+            return new ExpansionProgress(first.getSetName(), Objects.toString(first.getSeries(), ""),
+                    count, cards.size(), null, first.getSetId());
+        }).toList();
+    }
+
+    private List<ExpansionProgress> expansions() {
+        return catalogue == null ? data.expansions() : catalogueExpansions;
     }
 
     @FXML private void importCollection() {
@@ -89,10 +169,22 @@ public class StatisticsController {
             showCollectionStatus("The card catalogue is not loaded.");
             return;
         }
-        collection = UserFileReader.importFromCSV(catalogue);
+        collectionVersion = readCollectionVersion();
+        collection = UserFileReader.importCompleteCollection(catalogue);
+        Set<String> owned = new HashSet<>();
+        for (CollectionCardDetails card : collection) {
+            owned.add(card.getCardId());
+        }
+        updateExpansionProgress(owned);
         showCollectionStatus(collection.isEmpty()
-                ? "No cards found in data/collection.csv."
+                ? "No complete collection loaded from data/collection.csv."
                 : "Imported " + collection.size() + " cards from data/collection.csv.");
+    }
+
+    void reloadImportedCollection() {
+        if (!collection.isEmpty()) {
+            collection = UserFileReader.importCompleteCollection(catalogue);
+        }
     }
 
     @FXML private void exportCollection() {
@@ -100,9 +192,12 @@ public class StatisticsController {
             showCollectionStatus("Load a collection before exporting.");
             return;
         }
-        showCollectionStatus(UserFileReader.exportToCSV(collection)
-                ? "Exported " + collection.size() + " cards to data/collection.csv."
-                : "Could not export the collection to data/collection.csv.");
+        if (UserFileReader.exportToCSV(collection)) {
+            refreshExpansionsIfChanged();
+            showCollectionStatus("Exported " + collection.size() + " cards to data/collection.csv.");
+        } else {
+            showCollectionStatus("Could not export the collection to data/collection.csv.");
+        }
     }
 
     private void showCollectionStatus(String message) {
@@ -112,7 +207,16 @@ public class StatisticsController {
 
     public void setExpansionAction(Consumer<ExpansionProgress> action) {
         expansionAction = action;
+        expansionTilesDirty = true;
         renderExpansionTiles();
+    }
+
+    void setTypeAction(Consumer<PokemonType> action) {
+        typeAction = action;
+    }
+
+    void setNonPokemonAction(Runnable action) {
+        nonPokemonAction = action;
     }
     // Return to the existing main catalogue view.
     @FXML
@@ -124,6 +228,7 @@ public class StatisticsController {
         return group.getSelectedToggle() instanceof ToggleButton b ? b.getText() : "";
     }
     private void showSelectedView() {
+        clearGrowthHover();
         String tab = selection(navigationGroup);
         show(overviewPane, tab.equals("Overview"));
         show(expansionsPane, tab.equals("Expansions"));
@@ -135,8 +240,8 @@ public class StatisticsController {
     private static void show(Node node, boolean visible) { node.setVisible(visible); node.setManaged(visible); }
     private static String number(long value) { return String.format(Locale.UK, "%,d", value); }
     private static String percent(long owned, long total) { return total == 0 ? "—" : String.format(Locale.UK, "%.1f%%", 100.0 * owned / total); }
-    private long started() { return data.expansions().stream().filter(e -> e.owned() > 0).count(); }
-    private long completed() { return data.expansions().stream().filter(ExpansionProgress::complete).count(); }
+    private long started() { return expansions().stream().filter(e -> e.owned() > 0).count(); }
+    private long completed() { return expansions().stream().filter(ExpansionProgress::complete).count(); }
 
     private void updateOverview() {
         totalCardsLabel.setText(number(data.totalCards()));
@@ -153,7 +258,7 @@ public class StatisticsController {
                 fact("Expansions started", number(started())),
                 fact("Expansions completed", number(completed())));
         closestSets.getChildren().clear();
-        data.expansions().stream().filter(e -> e.owned() > 0 && !e.complete())
+        expansions().stream().filter(e -> e.owned() > 0 && !e.complete())
                 .sorted(Comparator.comparingDouble(ExpansionProgress::completion).reversed()).limit(3)
                 .forEach(e -> {
                     VBox box = progress(e.name(), e.owned(), e.total(), false);
@@ -167,7 +272,7 @@ public class StatisticsController {
         expansionFacts.getChildren().setAll(fact("Sets started", number(started())),
                 fact("Sets completed", number(completed())), fact("Sets in progress", number(started()-completed())));
         Map<String, long[]> totals = new TreeMap<>();
-        for (ExpansionProgress e : data.expansions()) {
+        for (ExpansionProgress e : expansions()) {
             long[] t = totals.computeIfAbsent(e.series(), key -> new long[2]);
             t[0] += e.owned(); t[1] += e.total();
         }
@@ -177,7 +282,7 @@ public class StatisticsController {
     }
 
     private void renderExpansionTiles() {
-        if (expansionTiles == null) return;
+        if (expansionTiles == null || !expansionTilesDirty) return;
         String series = seriesFilter.getValue();
         String sort = sortFilter.getValue();
         Comparator<ExpansionProgress> comparator = switch (sort == null ? COMPLETION : sort) {
@@ -186,17 +291,16 @@ public class StatisticsController {
             case NAME -> Comparator.comparing(ExpansionProgress::name, String.CASE_INSENSITIVE_ORDER);
             default -> Comparator.comparingDouble(ExpansionProgress::completion).reversed();
         };
-        var visible = data.expansions().stream().filter(e -> series == null || ALL_SERIES.equals(series) || e.series().equals(series))
+        var visible = expansions().stream().filter(e -> series == null || ALL_SERIES.equals(series) || e.series().equals(series))
                 .sorted(comparator.thenComparing(ExpansionProgress::name)).toList();
         expansionCount.setText(visible.size() + " expansions");
         expansionTiles.getChildren().clear();
         for (ExpansionProgress e : visible) expansionTiles.getChildren().add(expansionTile(e));
         resizeExpansionTiles();
+        expansionTilesDirty = false;
     }
 
-    private VBox expansionTile(ExpansionProgress e) {
-        VBox tile = panel(); tile.getStyleClass().add("stats-expansion-tile");
-        tile.setSpacing(9);
+    private Region expansionTile(ExpansionProgress e) {
         Label name = heading(e.name()); name.setWrapText(true);
         VBox info = new VBox(3, name, muted(e.series()));
         info.setMinWidth(0); HBox.setHgrow(info, Priority.ALWAYS);
@@ -211,18 +315,33 @@ public class StatisticsController {
         Label value = new Label(percent(e.owned(), e.total()));
         value.getStyleClass().add(e.complete() ? "stats-complete-value" : "stats-tile-value");
         top.getChildren().addAll(info, value);
-        tile.getChildren().addAll(top, bar(e.owned(), e.total()),
+        VBox details = new VBox(9, top, bar(e.owned(), e.total()),
                 fact(number(e.owned()) + " / " + number(e.total()) + " cards", e.complete() ? "Complete" : number(e.missing()) + " missing"));
-        if (expansionAction != null) {
-            Button open = new Button("View cards");
-            open.setOnAction(event -> expansionAction.accept(e));
-            tile.getChildren().add(open);
+        if (expansionAction == null || e.setId() == null) {
+            details.getStyleClass().addAll("stats-panel", "stats-expansion-tile");
+            return details;
         }
+        Button tile = drilldownButton(details, "View cards and highlight collected cards in " + e.name(),
+                () -> expansionAction.accept(e));
+        tile.getStyleClass().add("stats-expansion-tile");
         return tile;
     }
 
+    private static Button drilldownButton(VBox details, String accessibleText, Runnable action) {
+        details.setMinWidth(0);
+        details.setMouseTransparent(true);
+        Button button = new Button("", details);
+        button.getStyleClass().add("stats-drilldown");
+        button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        button.setAlignment(Pos.TOP_LEFT);
+        button.setAccessibleText(accessibleText);
+        button.setOnAction(event -> action.run());
+        return button;
+    }
+
     private void resizeExpansionTiles() {
-        double width = expansionScroll.getViewportBounds().getWidth();
+        double width = expansionScroll.getViewportBounds().getWidth()
+                - expansionTiles.snappedLeftInset() - expansionTiles.snappedRightInset();
         if (width <= 0) return;
         double gap = expansionTiles.getHgap();
         int columns = Math.max(1, Math.min(3, (int) ((width + gap) / (295 + gap))));
@@ -243,6 +362,7 @@ public class StatisticsController {
         return result;
     }
     private void updateGrowthChart() {
+        clearGrowthHover();
         growthChart.getData().clear();
         NumberAxis yAxis = (NumberAxis) growthChart.getYAxis();
         yAxis.setAutoRanging(true);
@@ -272,28 +392,38 @@ public class StatisticsController {
             var entry = history.floorEntry(end);
             if (entry != null) {
                 String label = cursor.format(DateTimeFormatter.ofPattern(daily ? "d MMM" : yearly ? "uuuu" : "MMM uu", Locale.UK));
-                total.getData().add(new XYChart.Data<>(label, entry.getValue().total()));
-                unique.getData().add(new XYChart.Data<>(label, entry.getValue().unique()));
+                Snapshot snapshot = entry.getValue();
+                String summary = label + "\nTotal cards: " + number(snapshot.total())
+                        + "\nUnique cards: " + number(snapshot.unique());
+                total.getData().add(growthPoint(label, snapshot.total(), summary));
+                unique.getData().add(growthPoint(label, snapshot.unique(), summary));
             }
             cursor = end.plusDays(1);
         }
         growthXAxis.setTickLabelRotation(total.getData().size() > 12 ? -65 : -30);
-        growthChart.setCreateSymbols(total.getData().size() <= 1);
         if (range.equals("Month")) {
-            // Both series share the axis, so include the lower opening count and any later dips.
+            // Leave room below the lowest dot while keeping the axis in whole cards.
             long lower = unique.getData().stream()
                     .mapToLong(point -> point.getYValue().longValue()).min().orElseThrow();
             long upper = total.getData().stream()
                     .mapToLong(point -> point.getYValue().longValue()).max().orElseThrow();
-            long span = upper - lower;
+            long padding = Math.max(1, (long) Math.ceil((upper - lower) * 0.10));
+            long axisStart = Math.max(0, lower - padding);
+            long span = upper - axisStart;
             double tick = Math.max(1, Math.ceil(span / 5.0));
             yAxis.setAutoRanging(false);
             yAxis.setForceZeroInRange(false);
-            yAxis.setLowerBound(lower);
-            yAxis.setUpperBound(lower + tick * Math.max(1, Math.ceil(span / tick)));
+            yAxis.setLowerBound(axisStart);
+            yAxis.setUpperBound(axisStart + tick * Math.max(1, Math.ceil(span / tick)));
             yAxis.setTickUnit(tick);
         }
         growthChart.getData().addAll(total, unique);
+        // The filled circles are styled separately from JavaFX's default chart symbols.
+        for (var series : growthChart.getData()) {
+            for (var point : series.getData()) {
+                point.getNode().getStyleClass().remove("chart-line-symbol");
+            }
+        }
         Snapshot last = history.lastEntry().getValue();
         var before = history.lowerEntry(start);
         var firstInRange = history.ceilingEntry(start);
@@ -303,49 +433,89 @@ public class StatisticsController {
         growthCaption.setText(before != null ? "Net cards added in selected period" : "Net change since first recorded snapshot");
     }
 
+    private XYChart.Data<String, Number> growthPoint(String date, long count, String summary) {
+        var dot = new Circle(3);
+        dot.getStyleClass().add("stats-growth-dot");
+        var marker = new StackPane(dot);
+        marker.setPrefSize(12, 12);
+        marker.setAccessibleRole(AccessibleRole.TEXT);
+        var point = new XYChart.Data<String, Number>(date, count, summary);
+        point.setNode(marker);
+        return point;
+    }
+
+    private void showGrowthTooltip(MouseEvent event) {
+        // Pick by distance so the axis and overlapping marker bounds cannot steal the hover.
+        XYChart.Data<String, Number> closest = null;
+        double distance = 12;
+        for (var series : growthChart.getData()) {
+            for (var point : series.getData()) {
+                Node marker = point.getNode();
+                var bounds = marker.getLayoutBounds();
+                var center = marker.localToScene(bounds.getCenterX(), bounds.getCenterY());
+                double candidate = center.distance(event.getSceneX(), event.getSceneY());
+                if (candidate < distance) {
+                    closest = point;
+                    distance = candidate;
+                }
+            }
+        }
+        if (closest == null) {
+            clearGrowthHover();
+            return;
+        }
+        highlightGrowthDate(closest.getXValue());
+        String summary = (String) closest.getExtraValue();
+        if (!growthTooltip.isShowing() || !growthTooltip.getText().equals(summary)) {
+            growthTooltip.setText(summary);
+            growthTooltip.show(growthChart, event.getScreenX() + 10, event.getScreenY() + 14);
+        }
+    }
+
+    private void clearGrowthHover() {
+        highlightGrowthDate(null);
+        growthTooltip.hide();
+    }
+
+    private void highlightGrowthDate(String date) {
+        if (Objects.equals(activeGrowthDate, date)) return;
+        activeGrowthDate = date;
+        for (var series : growthChart.getData()) {
+            for (var point : series.getData()) {
+                point.getNode().pseudoClassStateChanged(GROWTH_ACTIVE, point.getXValue().equals(date));
+            }
+        }
+    }
+
     private void renderOther(String tab) {
         otherContent.getChildren().clear();
         switch (tab) {
-            case "Types" -> otherContent.getChildren().add(breakdownPanel("Cards collected by Pokémon type", data.types()));
-            case "Conditions" -> {
+            case "Types" -> {
+                VBox types = breakdownPanel("Cards collected by type", data.types(), row -> {
+                    if ("Non-Pokémon".equals(row.name())) {
+                        return nonPokemonAction;
+                    }
+                    PokemonType type = PokemonType.parse(row.name());
+                    return type == null || typeAction == null ? null : () -> typeAction.accept(type);
+                });
+                types.setSpacing(4);
+                otherContent.getChildren().add(types);
+            }
+            case "Conditions, rarity & duplicates" -> {
                 HBox row = new HBox(12, conditionPanel(), breakdownPanel("Card variants", data.variants()));
                 for (Node n : row.getChildren()) HBox.setHgrow(n, Priority.ALWAYS);
                 otherContent.getChildren().add(row);
-            }
-            case "Rarity & duplicates" -> {
                 VBox rarity = breakdownPanel("Rarity breakdown", data.rarities());
                 VBox duplicates = panel(); duplicates.getChildren().add(heading("Most owned cards"));
                 data.mostOwned().stream().filter(c -> c.quantity() > 1).sorted(Comparator.comparingLong(OwnedCard::quantity).reversed())
                         .limit(15).forEach(c -> duplicates.getChildren().add(fact(c.name()+" · "+c.details(), number(c.quantity()-1)+" extra")));
                 if (duplicates.getChildren().size() == 1) duplicates.getChildren().add(muted("No duplicate records"));
-                HBox row = new HBox(12, rarity, duplicates); HBox.setHgrow(rarity, Priority.ALWAYS); HBox.setHgrow(duplicates, Priority.ALWAYS);
-                otherContent.getChildren().add(row);
+                HBox rarityRow = new HBox(12, rarity, duplicates);
+                HBox.setHgrow(rarity, Priority.ALWAYS); HBox.setHgrow(duplicates, Priority.ALWAYS);
+                otherContent.getChildren().add(rarityRow);
             }
-            case "History" -> otherContent.getChildren().add(historyPanel());
             default -> { }
         }
-    }
-
-    private VBox historyPanel() {
-        VBox panel = panel(); panel.getChildren().add(heading("Monthly net collection changes"));
-        var history = snapshots();
-        if (history.size() < 2) { panel.getChildren().add(muted("At least two recorded snapshots are needed.")); return panel; }
-        CategoryAxis x = new CategoryAxis(); NumberAxis y = new NumberAxis();
-        BarChart<String, Number> chart = new BarChart<>(x, y);
-        chart.setAnimated(false); chart.setLegendVisible(false); chart.setPrefHeight(420);
-        chart.getStyleClass().add("stats-history-chart");
-        var values = new XYChart.Series<String, Number>();
-        LocalDate now = LocalDate.now();
-        LocalDate start = now.withDayOfMonth(1).minusMonths(11);
-        for (int i = 0; i < 12; i++) {
-            LocalDate month = start.plusMonths(i);
-            var previous = history.lowerEntry(month);
-            var current = history.lowerEntry(month.plusMonths(1));
-            if (previous != null && current != null) values.getData().add(new XYChart.Data<>(month.format(DateTimeFormatter.ofPattern("MMM uu", Locale.UK)), current.getValue().total()-previous.getValue().total()));
-        }
-        chart.getData().add(values);
-        panel.getChildren().addAll(chart, muted("Months without a recorded starting balance are omitted. Negative values represent net removals."));
-        return panel;
     }
 
     private VBox conditionPanel() {
@@ -386,13 +556,28 @@ public class StatisticsController {
     }
 
     private VBox breakdownPanel(String title, List<Breakdown> rows) {
+        return breakdownPanel(title, rows, null);
+    }
+
+    private VBox breakdownPanel(String title, List<Breakdown> rows, Function<Breakdown, Runnable> action) {
         VBox box = panel(); box.setMinWidth(0); box.getChildren().add(heading(title));
         long sum = rows.stream().mapToLong(Breakdown::count).sum();
         long max = rows.stream().mapToLong(Breakdown::count).max().orElse(0);
         for (Breakdown row : rows.stream().sorted(Comparator.comparingLong(Breakdown::count).reversed()).toList()) {
             ProgressBar p = bar(row.count(), max);
             if (row.color() != null && row.color().matches("#[0-9a-fA-F]{6}")) p.setStyle("-fx-accent: " + row.color() + ";");
-            box.getChildren().addAll(fact(row.name(), number(row.count()) + " · " + percent(row.count(), sum)), p);
+            String counts = number(row.count()) + " · " + percent(row.count(), sum);
+            HBox label = fact(row.name(), counts);
+            Runnable openCards = action == null ? null : action.apply(row);
+            if (openCards == null) {
+                box.getChildren().addAll(label, p);
+            } else {
+                Button button = drilldownButton(new VBox(5, label, p),
+                        "View " + row.name() + " cards, " + counts, openCards);
+                button.getStyleClass().add("stats-type-row");
+                button.setMaxWidth(Double.MAX_VALUE);
+                box.getChildren().add(button);
+            }
         }
         if (rows.isEmpty()) box.getChildren().add(muted("No data yet"));
         return box;

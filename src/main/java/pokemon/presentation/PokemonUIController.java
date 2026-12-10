@@ -6,7 +6,9 @@ import javafx.beans.binding.DoubleBinding;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.HPos;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -15,9 +17,11 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.AnchorPane;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -29,26 +33,36 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import javafx.util.StringConverter;
 import pokemon.domain.card.CardCatalogue;
 import pokemon.domain.card.CardDetails;
 import pokemon.domain.card.CardFilter;
+import pokemon.domain.card.CardFilter.CategoryMode;
 import pokemon.domain.card.EvolutionStage;
 import pokemon.domain.card.Expansion;
 import pokemon.domain.card.PokemonType;
+import pokemon.domain.collection.CollectionCardDetails;
+import pokemon.domain.collection.Condition;
 import pokemon.persistence.UserFileReader;
+import pokemon.persistence.WishlistFile;
 
 import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class PokemonUIController {
 
     private static final String PLACEHOLDER_IMAGE_PATH = "data/pokemon-card-images/placeholder.jpg";
     private static final int MIN_CARD_COLUMNS = 3;
     private static final int MIN_CARD_ROWS = 2;
+    private static final int VISIBLE_PAGE_SLOTS = 7;
     private static final double CARD_WIDTH = 290;
     private static final double CARD_HEIGHT = 406;
     private static final double CARD_CORNER_RADIUS = 12;
@@ -74,6 +88,12 @@ public class PokemonUIController {
     private HBox pageButtons;
 
     @FXML
+    private TextField pageJumpField;
+
+    @FXML
+    private Button pageJumpButton;
+
+    @FXML
     private TextField searchField;
 
     @FXML
@@ -92,7 +112,7 @@ public class PokemonUIController {
     private Label hpLabel;
 
     @FXML
-    private AnchorPane hpTickLabels;
+    private HBox hpTickLabels;
 
     @FXML
     private Label maxHpTick;
@@ -113,16 +133,28 @@ public class PokemonUIController {
     private RadioButton allCardsRadio;
 
     @FXML
-    private RadioButton uncollectedRadio;
+    private ToggleButton collectionButton;
 
     @FXML
-    private ComboBox<CardFilter.HoloMode> finishFilter;
+    private ToggleButton wishlistButton;
 
     @FXML
-    private TextField firstCardNumberField;
+    private VBox collectionStatusBox, collectionStatusOptions, finishOptions, conditionSortBox;
 
     @FXML
-    private TextField lastCardNumberField;
+    private ComboBox<String> conditionSort;
+
+    @FXML
+    private RadioButton highlightCollectedRadio;
+
+    @FXML
+    private RadioButton allFinishesRadio;
+
+    @FXML
+    private RadioButton holoOnlyRadio;
+
+    @FXML
+    private RadioButton nonHoloOnlyRadio;
 
     @FXML
     private VBox typeColumn;
@@ -133,15 +165,25 @@ public class PokemonUIController {
     @FXML
     private CheckBox allTypesCheckBox;
 
+    @FXML
+    private ComboBox<CategoryMode> categoryFilter;
+
     private List<ToggleButton> typeButtons;
     private List<CardDetails> gridCards = List.of();
     private List<CardDetails> allCards = List.of();
     private CardCatalogue catalogue;
+    private Set<String> collectedCardIds = Set.of();
+    private Set<String> wishlist = Set.of();
+    private static final String CATALOGUE_ORDER = "Catalogue order";
+    private Map<Condition, Set<String>> collectedIdsByCondition = Map.of();
+    private final ColorAdjust missingCardColor = new ColorAdjust(0, -1, -0.12, 0);
     private final List<CardDetails> thumbnailCards = new ArrayList<>();
     private final CardFilter cardFilter = new CardFilter();
     private boolean updatingFilters;
 
     private int currentPage = 1;
+    private int displayedPage;
+    private int displayedPageCount = -1;
     private int displayedStartIndex = -1;
     private final List<HoloSheen> cardThumbnails = new ArrayList<>();
     private Image placeholderThumbnail;
@@ -151,16 +193,8 @@ public class PokemonUIController {
     @FXML
     private void initialize() {
         popupManager = new PopupManager(mainContent, popupOverlay, popupBackground);
-
-        for (var child : pageButtons.getChildren()) {
-            Button button = (Button) child;
-            int page = Integer.parseInt(button.getText());
-
-            button.setOnAction(event -> {
-                currentPage = page;
-                updateCardGrid();
-            });
-        }
+        pageJumpField.setTooltip(new Tooltip());
+        pageJumpField.textProperty().addListener((observable, oldText, text) -> updatePageJump());
 
         // The smallest window has room for two rows of three full-size cards.
         cardGrid.setMinSize(
@@ -181,48 +215,49 @@ public class PokemonUIController {
                 refreshFilters();
             }
         });
-        finishFilter.getItems().setAll(CardFilter.HoloMode.values());
-        finishFilter.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(CardFilter.HoloMode mode) {
-                return mode == null ? "" : switch (mode) {
-                    case ALL -> "All finishes";
-                    case HOLO_ONLY -> "Holo only";
-                    case EXCLUDE_HOLO -> "Non-holo only";
-                };
-            }
-
-            @Override
-            public CardFilter.HoloMode fromString(String text) {
-                return finishFilter.getItems().stream()
-                        .filter(mode -> toString(mode).equals(text)).findFirst().orElse(null);
-            }
-        });
-        finishFilter.setValue(CardFilter.HoloMode.ALL);
-
         setUpTypeButtons();
+        categoryFilter.getItems().setAll(CategoryMode.values());
+        categoryFilter.setValue(CategoryMode.ALL);
+        typeColumn.disableProperty().bind(categoryFilter.valueProperty().isEqualTo(CategoryMode.NON_POKEMON));
         updateFiltersTogether(() -> setAllTypesSelected(true));
 
         InvalidationListener filterChanged = observable -> refreshFilters();
+        finishOptions.prefWidthProperty().bind(collectionStatusOptions.widthProperty());
+        collectionStatusBox.visibleProperty().bind(collectionButton.selectedProperty().not());
+        conditionSortBox.visibleProperty().bind(collectionButton.selectedProperty());
+        conditionSort.getItems().add(CATALOGUE_ORDER);
+        for (Condition condition : Condition.values()) {
+            conditionSort.getItems().add(condition.toString());
+        }
+        conditionSort.setValue(CATALOGUE_ORDER);
+        conditionSort.valueProperty().addListener(filterChanged);
         searchField.textProperty().addListener(filterChanged);
+        categoryFilter.valueProperty().addListener(filterChanged);
         fromReleaseYearField.textProperty().addListener(filterChanged);
         toReleaseYearField.textProperty().addListener(filterChanged);
         expansionFilter.valueProperty().addListener(filterChanged);
-        finishFilter.valueProperty().addListener(filterChanged);
+        allFinishesRadio.getToggleGroup().selectedToggleProperty().addListener(filterChanged);
         seriesFilter.valueProperty().addListener(filterChanged);
         rarityFilter.valueProperty().addListener(filterChanged);
         evolutionStageFilter.valueProperty().addListener(filterChanged);
         retreatCostFilter.valueProperty().addListener(filterChanged);
         allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
-            if (newToggle == uncollectedRadio) {
+            if (newToggle == null) {
+                allCardsRadio.setSelected(true);
+                return;
+            }
+            if (newToggle == wishlistButton) {
+                reloadWishlist();
+            } else if (!updatingFilters && newToggle != allCardsRadio) {
                 reloadCollectedCardIds();
             }
             refreshFilters();
         });
-        firstCardNumberField.textProperty().addListener(filterChanged);
-        lastCardNumberField.textProperty().addListener(filterChanged);
         pokemonView.sceneProperty().addListener((observable, oldScene, newScene) -> {
-            if (newScene != null && uncollectedRadio.isSelected()) {
+            if (newScene != null && wishlistButton.isSelected()) {
+                reloadWishlist();
+                refreshFilters(false);
+            } else if (newScene != null && !allCardsRadio.isSelected()) {
                 reloadCollectedCardIds();
                 refreshFilters(false);
             }
@@ -256,28 +291,35 @@ public class PokemonUIController {
         cardFilter.setStages(stage == null ? List.of() : List.of(stage));
         cardFilter.setMinRetreatCost(retreatCost);
         cardFilter.setMaxRetreatCost(retreatCost);
-        cardFilter.setUncollectedOnly(allCardsRadio.getToggleGroup().getSelectedToggle() == uncollectedRadio);
-        cardFilter.setHoloMode(finishFilter.getValue());
-        cardFilter.setMinCardNumber(parseNumberBound(firstCardNumberField.getText()));
-        cardFilter.setMaxCardNumber(parseNumberBound(lastCardNumberField.getText()));
-        cardFilter.setTypes(selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
+        cardFilter.setCollectedOnly(collectionButton.isSelected());
+        CardFilter.HoloMode finish = CardFilter.HoloMode.ALL;
+        if (holoOnlyRadio.isSelected()) {
+            finish = CardFilter.HoloMode.HOLO_ONLY;
+        } else if (nonHoloOnlyRadio.isSelected()) {
+            finish = CardFilter.HoloMode.EXCLUDE_HOLO;
+        }
+        cardFilter.setHoloMode(finish);
+        CategoryMode category = categoryFilter.getValue();
+        boolean nonPokemonOnly = category == CategoryMode.NON_POKEMON;
+        cardFilter.setCategoryMode(category);
+        cardFilter.setTypes(nonPokemonOnly || selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
 
-        gridCards = selectedTypes.isEmpty() ? List.of() : cardFilter.filterCards(allCards);
+        gridCards = !nonPokemonOnly && selectedTypes.isEmpty() ? List.of() : cardFilter.filterCards(allCards);
+        if (wishlistButton.isSelected()) {
+            CardFilter.HoloMode selectedFinish = finish;
+            gridCards = gridCards.stream().filter(card -> matchesWishlist(card, selectedFinish)).toList();
+        }
+        Condition condition = Condition.parse(conditionSort.getValue());
+        if (collectionButton.isSelected() && condition != null) {
+            Set<String> matchingIds = collectedIdsByCondition.getOrDefault(condition, Set.of());
+            gridCards = gridCards.stream()
+                    .sorted(Comparator.comparing(card -> !matchingIds.contains(card.getId())))
+                    .toList();
+        }
         if (resetPage) {
             currentPage = 1;
         }
         updateCardGrid();
-    }
-
-    private static Integer parseNumberBound(String text) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(text.trim());
-        } catch (NumberFormatException exception) {
-            return null;
-        }
     }
 
     private static Integer parseYearBound(String text) {
@@ -370,6 +412,18 @@ public class PokemonUIController {
                     popupManager.openPopup("fxml/add-card-to-collection.fxml");
             controller.setPopupManager(popupManager);
             controller.setCard(card);
+            if (wishlistButton.isSelected()) {
+                controller.showFinish(displayHolo(card));
+            }
+            controller.setOnWishlistChanged(() -> {
+                reloadWishlist();
+                refreshFilters(false);
+            });
+            controller.setOnSaved(() -> {
+                reloadCollectedCardIds();
+                refreshFilters(false);
+                ViewNavigator.collectionSaved();
+            });
         } catch (IOException exception) {
             System.err.println("Could not open the card popup: " + exception.getMessage());
         }
@@ -381,6 +435,38 @@ public class PokemonUIController {
         ViewNavigator.showStatistics();
     }
 
+    void showExpansionWithCollectionProgress(String setId) {
+        reloadCollectedCardIds();
+        updateFiltersTogether(() -> {
+            resetFilterControls();
+            expansionFilter.getItems().stream()
+                    .filter(expansion -> expansion != null && setId.equals(expansion.getId()))
+                    .findFirst().ifPresent(expansionFilter::setValue);
+            highlightCollectedRadio.setSelected(true);
+        });
+    }
+
+    void showTypeWithCollectionProgress(PokemonType type) {
+        reloadCollectedCardIds();
+        updateFiltersTogether(() -> {
+            resetFilterControls();
+            categoryFilter.setValue(CategoryMode.POKEMON);
+            for (ToggleButton button : typeButtons) {
+                button.setSelected(PokemonType.parse(button.getText()) == type);
+            }
+            highlightCollectedRadio.setSelected(true);
+        });
+    }
+
+    void showNonPokemonWithCollectionProgress() {
+        reloadCollectedCardIds();
+        updateFiltersTogether(() -> {
+            resetFilterControls();
+            categoryFilter.setValue(CategoryMode.NON_POKEMON);
+            highlightCollectedRadio.setSelected(true);
+        });
+    }
+
     // Reset the filters to their defaults and select every type again.
     @FXML
     private void clearFilters() {
@@ -389,6 +475,7 @@ public class PokemonUIController {
 
     private void resetFilterControls() {
         searchField.clear();
+        categoryFilter.setValue(CategoryMode.ALL);
         fromReleaseYearField.clear();
         toReleaseYearField.clear();
         expansionFilter.getSelectionModel().clearSelection();
@@ -398,9 +485,8 @@ public class PokemonUIController {
         evolutionStageFilter.getSelectionModel().clearSelection();
         retreatCostFilter.getSelectionModel().clearSelection();
         allCardsRadio.setSelected(true);
-        finishFilter.setValue(CardFilter.HoloMode.ALL);
-        firstCardNumberField.clear();
-        lastCardNumberField.clear();
+        allFinishesRadio.setSelected(true);
+        conditionSort.setValue(CATALOGUE_ORDER);
         setAllTypesSelected(true);
     }
 
@@ -464,7 +550,159 @@ public class PokemonUIController {
 
     private void reloadCollectedCardIds() {
         if (catalogue != null) {
-            cardFilter.setCollectedCardIds(UserFileReader.readCollectedCardIds(catalogue));
+            Set<String> ownedIds = new HashSet<>();
+            Map<Condition, Set<String>> idsByCondition = new EnumMap<>(Condition.class);
+            for (CollectionCardDetails entry : UserFileReader.importCompleteCollection(catalogue)) {
+                ownedIds.add(entry.getCardId());
+                if (entry.getCondition() != null) {
+                    idsByCondition.computeIfAbsent(entry.getCondition(), condition -> new HashSet<>())
+                            .add(entry.getCardId());
+                }
+            }
+            collectedCardIds = ownedIds;
+            collectedIdsByCondition = idsByCondition;
+            cardFilter.setCollectedCardIds(collectedCardIds);
+        }
+    }
+
+    private void reloadWishlist() {
+        try {
+            wishlist = WishlistFile.read();
+        } catch (IOException exception) {
+            System.err.println("Could not read Wishlist: " + exception.getMessage());
+        }
+    }
+
+    private boolean isStarred(CardDetails card, boolean holo) {
+        return card.hasFinish(holo) && wishlist.contains(WishlistFile.entry(card.getId(), holo));
+    }
+
+    private boolean displayHolo(CardDetails card) {
+        if (!wishlistButton.isSelected()) {
+            return card.isHolo();
+        }
+        return !nonHoloOnlyRadio.isSelected() && isStarred(card, true);
+    }
+
+    private boolean matchesWishlist(CardDetails card, CardFilter.HoloMode finish) {
+        return switch (finish) {
+            case ALL -> isStarred(card, false) || isStarred(card, true);
+            case HOLO_ONLY -> isStarred(card, true);
+            case EXCLUDE_HOLO -> isStarred(card, false);
+        };
+    }
+
+    private void updatePageButtons(int pageCount) {
+        if (currentPage == displayedPage && pageCount == displayedPageCount) {
+            return;
+        }
+        displayedPage = currentPage;
+        displayedPageCount = pageCount;
+        updatePageJump();
+
+        var existingButtons = new HashMap<Integer, Button>();
+        for (Node child : pageButtons.getChildren()) {
+            if (child instanceof Button button) {
+                existingButtons.put((Integer) button.getUserData(), button);
+            }
+        }
+
+        List<Integer> pages = new ArrayList<>();
+        if (pageCount > 0) {
+            pages.add(1);
+            // Show nearby pages, with a few extra consecutive choices at either end.
+            int firstNearby = currentPage <= 4 ? 2 : Math.min(currentPage - 1, pageCount - 4);
+            int lastNearby = currentPage >= pageCount - 3 ? pageCount - 1 : Math.max(5, currentPage + 1);
+            if (pageCount <= VISIBLE_PAGE_SLOTS) {
+                firstNearby = 2;
+                lastNearby = pageCount - 1;
+            }
+            for (int page = Math.max(2, firstNearby); page <= Math.min(pageCount - 1, lastNearby); page++) {
+                pages.add(page);
+            }
+            if (pageCount > 1) {
+                pages.add(pageCount);
+            }
+        }
+
+        List<Node> controls = new ArrayList<>();
+        int previousPage = 0;
+        for (int page : pages) {
+            if (page > previousPage + 1) {
+                Label gap = new Label("…");
+                gap.getStyleClass().add("page-slot");
+                gap.setAccessibleText("Pages " + (previousPage + 1) + " to " + (page - 1) + " omitted");
+                controls.add(gap);
+            }
+            if (page == pageCount && pageCount > VISIBLE_PAGE_SLOTS) {
+                // Keep the last button anchored even if this page window uses fewer slots.
+                while (controls.size() < VISIBLE_PAGE_SLOTS - 1) {
+                    Region spacer = new Region();
+                    spacer.getStyleClass().add("page-slot");
+                    controls.add(spacer);
+                }
+            }
+            Button button = existingButtons.get(page);
+            if (button == null) {
+                button = new Button(Integer.toString(page));
+                button.setId("page" + page + "Button");
+                button.setUserData(page);
+                button.getStyleClass().add("page-slot");
+                button.setOnAction(event -> {
+                    currentPage = page;
+                    updateCardGrid();
+                });
+            }
+            boolean active = page == currentPage;
+            button.setDisable(active);
+            button.setAccessibleText(active ? "Page " + page + ", current page" : "Page " + page);
+            if (active && !button.getStyleClass().contains("current-page")) {
+                button.getStyleClass().add("current-page");
+            } else if (!active) {
+                button.getStyleClass().remove("current-page");
+            }
+            controls.add(button);
+            previousPage = page;
+        }
+        pageButtons.getChildren().setAll(controls);
+    }
+
+    private int requestedPage() {
+        try {
+            return Integer.parseInt(pageJumpField.getText().strip());
+        } catch (NumberFormatException exception) {
+            return 0;
+        }
+    }
+
+    private void updatePageJump() {
+        int page = requestedPage();
+        pageJumpField.setDisable(displayedPageCount < 2);
+        pageJumpField.getTooltip().setText("Enter a page from 1 to " + Math.max(1, displayedPageCount));
+        pageJumpButton.setDisable(displayedPageCount < 2 || page < 1 || page > displayedPageCount);
+    }
+
+    @FXML
+    private void jumpToPage() {
+        if (pageJumpButton.isDisabled()) {
+            return;
+        }
+        currentPage = requestedPage();
+        updateCardGrid();
+        pageJumpField.clear();
+    }
+
+    @FXML
+    private void scrollPages(ScrollEvent event) {
+        double delta = event.getDeltaY();
+        if (delta == 0 || event.isInertia() || event.isControlDown()) {
+            return;
+        }
+        int nextPage = currentPage + (delta < 0 ? 1 : -1);
+        if (nextPage >= 1 && nextPage <= displayedPageCount) {
+            currentPage = nextPage;
+            updateCardGrid();
+            event.consume();
         }
     }
 
@@ -489,21 +727,7 @@ public class PokemonUIController {
                 : 1 + (gridCards.size() - 1) / cardsPerPage;
 
         currentPage = Math.min(currentPage, Math.max(1, pageCount));
-
-        for (var child : pageButtons.getChildren()) {
-            Button button = (Button) child;
-            int page = Integer.parseInt(button.getText());
-
-            boolean isCurrentPage = page == currentPage && pageCount > 0;
-
-            button.setDisable(page > pageCount || isCurrentPage);
-
-            button.getStyleClass().remove("current-page");
-
-            if (isCurrentPage) {
-                button.getStyleClass().add("current-page");
-            }
-        }
+        updatePageButtons(pageCount);
 
         int startIndex = (currentPage - 1) * cardsPerPage;
         int cardCount = Math.min(cardsPerPage, gridCards.size() - startIndex);
@@ -530,6 +754,14 @@ public class PokemonUIController {
                 setCardPicture(cardThumbnails.get(index), card);
                 thumbnailCards.set(index, card);
             }
+            boolean gray = highlightCollectedRadio.isSelected() && !collectedCardIds.contains(card.getId());
+            HoloSheen thumbnail = cardThumbnails.get(index);
+            boolean holo = displayHolo(card);
+            if ((thumbnail.image().getEffect() != null) != holo) {
+                thumbnail.setHolo(holo);
+            }
+            thumbnail.setEffect(gray ? missingCardColor : null);
+            thumbnail.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
         }
 
         // Remove empty columns, then round up to include a partly filled last row.
@@ -606,44 +838,30 @@ public class PokemonUIController {
         artwork.setAccessibleText(card.getName());
         artwork.setUserData(card);
         artwork.setOnMouseClicked(event -> openCard(card));
-        artwork.setHolo(card.isHolo());
 
         String path = card.getImagePath();
         Image image = PLACEHOLDER_IMAGE_PATH.equals(path) ? placeholderThumbnail : loadThumbnail(path);
         if (image == null || image.isError()) {
-            thumbnail.setImage(placeholderThumbnail);
-            return;
+            image = placeholderThumbnail;
         }
-
-        if (image.getProgress() >= 1) {
-            thumbnail.setImage(image);
-        } else {
-            // Keep the previous image visible while the replacement loads.
-            if (thumbnail.getImage() == null) {
-                thumbnail.setImage(placeholderThumbnail);
-            }
-            image.progressProperty().addListener((observable, oldProgress, progress) -> {
-                if (progress.doubleValue() >= 1 && !image.isError() && artwork.getUserData() == card) {
-                    thumbnail.setImage(image);
-                }
-            });
+        thumbnail.setViewport(null);
+        thumbnail.setImage(image);
+        if (image != null && !image.isError() && image.getWidth() < image.getHeight()) {
+            // Fill the portrait frame without stretching scans or cropping landscape artwork.
+            double width = Math.min(image.getWidth(), image.getHeight() * CARD_WIDTH / CARD_HEIGHT);
+            double height = Math.min(image.getHeight(), image.getWidth() * CARD_HEIGHT / CARD_WIDTH);
+            thumbnail.setViewport(new Rectangle2D((image.getWidth() - width) / 2,
+                    (image.getHeight() - height) / 2, width, height));
         }
-
-        // Use the placeholder if background loading fails for the current card.
-        image.errorProperty().addListener((observable, oldValue, failed) -> {
-            if (failed && thumbnail.getUserData() == card) {
-                thumbnail.setImage(placeholderThumbnail);
-            }
-        });
     }
 
-    // Request an image up to twice the card size and load it in the background.
+    // Decode local thumbnails before JavaFX paints the new page, so placeholders do not flash.
     private Image loadThumbnail(String path) {
         if (path == null || path.isBlank()) {
             return null;
         }
         try {
-            return new Image(Path.of(path).toUri().toString(), CARD_WIDTH * 2, CARD_HEIGHT * 2, true, true, true);
+            return new Image(Path.of(path).toUri().toString(), CARD_WIDTH * 2, CARD_HEIGHT * 2, true, true, false);
         } catch (InvalidPathException exception) {
             return null;
         }

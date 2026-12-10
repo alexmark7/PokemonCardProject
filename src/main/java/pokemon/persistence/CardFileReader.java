@@ -8,8 +8,11 @@ import pokemon.domain.card.PokemonType;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // Loads cards from a CSV file into a catalogue
 public class CardFileReader {
@@ -47,6 +50,7 @@ public class CardFileReader {
                 return catalogue;
             }
             int expectedFields = header.split(",", -1).length;
+            var evolutions = readEvolutions(Paths.get(filePath).resolveSibling("card-evolutions.tsv"));
 
             // Keep track of any rows we skip
             int skippedRows = 0;
@@ -90,7 +94,12 @@ public class CardFileReader {
                             .resolve(imagePath).toString();
                 }
 
-                // Make a card from this row
+                // The first finish is the historical default for this card.
+                String[] finishes = values[12].split("\\|", -1);
+                boolean defaultHolo = finishes[0].trim().equalsIgnoreCase("holo");
+                boolean bothFinishes = finishes.length == 2
+                        && finishes[1].trim().equalsIgnoreCase(defaultHolo ? "normal" : "holo")
+                        && finishes[0].trim().equalsIgnoreCase(defaultHolo ? "holo" : "normal");
                 CardDetails card = new CardDetails(
                         values[0],                                                // ID
                         values[1],                                                // Name
@@ -104,9 +113,11 @@ public class CardFileReader {
                         EvolutionStage.parse(values[9]),                          // Evolution stage
                         parseNullableInteger(values[10], "Retreat cost", i + 1),   // Retreat cost
                         values[11],                                               // Rarity
-                        values[12].trim().equalsIgnoreCase("holo"),                // Holo; otherwise normal
+                        defaultHolo,
                         imagePath,                                                // Image path
-                        releaseYear                                               // Release year
+                        releaseYear,
+                        bothFinishes,
+                        evolutions.getOrDefault(values[0], CardDetails.Evolution.NONE)
                 );
                 // Save it in the catalogue
                 catalogue.addCard(card);
@@ -124,6 +135,24 @@ public class CardFileReader {
         }
 
         return catalogue;
+    }
+
+    private static Map<String, CardDetails.Evolution> readEvolutions(Path file) {
+        Map<String, CardDetails.Evolution> evolutions = new HashMap<>();
+        if (Files.notExists(file)) {
+            return evolutions;
+        }
+        try (var rows = Files.lines(file)) {
+            rows.filter(row -> !row.startsWith("#")).forEach(row -> {
+                String[] fields = row.split("\t", -1);
+                if (fields.length == 3 && !fields[0].isBlank()) {
+                    evolutions.put(fields[0], new CardDetails.Evolution(fields[1], fields[2]));
+                }
+            });
+        } catch (IOException | java.io.UncheckedIOException exception) {
+            System.err.println("Could not read card evolutions: " + exception.getMessage());
+        }
+        return evolutions;
     }
 
     private static Integer parseReleaseYear(String value, boolean legacyDate, int rowNumber) {

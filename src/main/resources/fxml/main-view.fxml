@@ -6,12 +6,12 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
-<?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -33,21 +33,17 @@
 
                     <!-- Left side: the card grid and page buttons. -->
                     <VBox id="catalogueColumn" spacing="12.0" HBox.hgrow="ALWAYS">
-                        <HBox id="cardDisplay" styleClass="filter-box" VBox.vgrow="ALWAYS">
+                        <HBox id="cardDisplay" styleClass="filter-box" onScroll="#scrollPages" VBox.vgrow="ALWAYS">
                             <GridPane fx:id="cardGrid" alignment="CENTER" hgap="12.0" prefWidth="650.0" vgap="12.0" HBox.hgrow="ALWAYS" />
                         </HBox>
 
                         <!-- Buttons below the card grid. -->
-                        <HBox id="pageControls" alignment="CENTER" minHeight="-Infinity" spacing="8.0">
-                            <HBox fx:id="pageButtons" spacing="8.0" HBox.hgrow="ALWAYS">
-                                <Button id="page1Button" maxWidth="Infinity" mnemonicParsing="false" text="1" HBox.hgrow="ALWAYS" />
-                                <Button id="page2Button" maxWidth="Infinity" mnemonicParsing="false" text="2" HBox.hgrow="ALWAYS" />
-                                <Button id="page3Button" maxWidth="Infinity" mnemonicParsing="false" text="3" HBox.hgrow="ALWAYS" />
-                                <Button id="page4Button" maxWidth="Infinity" mnemonicParsing="false" text="4" HBox.hgrow="ALWAYS" />
-                                <Button id="page5Button" maxWidth="Infinity" mnemonicParsing="false" text="5" HBox.hgrow="ALWAYS" />
-                                <Button id="page20Button" maxWidth="Infinity" mnemonicParsing="false" text="20" HBox.hgrow="ALWAYS" />
-                            </HBox>
-                            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#openStatistics" text="Statistics" />
+                        <HBox id="pageControls" alignment="CENTER" minHeight="-Infinity" onScroll="#scrollPages" spacing="8.0">
+                            <HBox fx:id="pageButtons" alignment="CENTER" spacing="6.0" />
+                            <Label text="Page" />
+                            <TextField fx:id="pageJumpField" prefColumnCount="5" accessibleText="Page number"
+                                       onAction="#jumpToPage" disable="true" />
+                            <Button fx:id="pageJumpButton" text="Go" onAction="#jumpToPage" disable="true" />
                         </HBox>
                     </VBox>
 
@@ -58,6 +54,7 @@
                                 <Label text="Search" />
                                 <TextField fx:id="searchField" promptText="Search" />
                             </VBox>
+                            <ComboBox fx:id="categoryFilter" accessibleText="Card category" maxWidth="Infinity" />
 
                             <!-- Filters for the details printed on a card. -->
                             <VBox styleClass="filter-box">
@@ -65,12 +62,15 @@
                                 <ComboBox fx:id="expansionFilter" maxWidth="Infinity" />
                             </VBox>
                             <VBox id="hpControl" styleClass="filter-box">
-                                <Label fx:id="hpLabel" text="HP: 0" />
-                                 <Slider fx:id="hpSlider" blockIncrement="10" majorTickUnit="10" minorTickCount="0" snapToTicks="true" />
-                                <AnchorPane fx:id="hpTickLabels">
-                                    <Label styleClass="hp-tick" text="0" AnchorPane.leftAnchor="0.0" />
-                                    <Label fx:id="maxHpTick" styleClass="hp-tick" AnchorPane.rightAnchor="0.0" />
-                                </AnchorPane>
+                                <StackPane>
+                                    <HBox fx:id="hpTickLabels" alignment="CENTER_LEFT">
+                                        <Label styleClass="hp-tick" text="0" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="maxHpTick" styleClass="hp-tick" />
+                                    </HBox>
+                                    <Label fx:id="hpLabel" text="HP: 0" />
+                                </StackPane>
+                                <Slider fx:id="hpSlider" blockIncrement="10" majorTickUnit="10" minorTickCount="0" snapToTicks="true" />
                             </VBox>
                             <VBox styleClass="filter-box">
                                 <Label id="seriesLabel" text="Serie" />
@@ -88,26 +88,6 @@
                                 <Label id="retreatCostLabel" text="Retreat cost" />
                                 <ComboBox fx:id="retreatCostFilter" maxWidth="Infinity" />
                             </VBox>
-                            <fx:define>
-                                <ToggleGroup fx:id="collectionStatusGroup" />
-                            </fx:define>
-                            <VBox styleClass="filter-box">
-                                <Label text="Collection status" />
-                                <VBox maxWidth="-Infinity" spacing="4.0">
-                                    <RadioButton fx:id="allCardsRadio" mnemonicParsing="false" selected="true" text="All" toggleGroup="$collectionStatusGroup" />
-                                    <RadioButton fx:id="uncollectedRadio" mnemonicParsing="false" text="Uncollected" toggleGroup="$collectionStatusGroup" />
-                                </VBox>
-                            </VBox>
-
-                            <!-- Card number range -->
-                            <VBox styleClass="filter-box">
-                                <Label id="cardNumberLabel" text="Card number" />
-                                <HBox id="cardNumberRange" alignment="CENTER_LEFT" spacing="6.0">
-                                    <TextField fx:id="firstCardNumberField" prefColumnCount="4" promptText="#" HBox.hgrow="ALWAYS" />
-                                    <Text id="cardNumberSeparator" strokeType="OUTSIDE" strokeWidth="0.0" text="―" />
-                                    <TextField fx:id="lastCardNumberField" prefColumnCount="4" promptText="#" HBox.hgrow="ALWAYS" />
-                                </HBox>
-                            </VBox>
 
                             <VBox id="releaseYearBox" styleClass="filter-box">
                                 <Label text="Release year" />
@@ -118,16 +98,47 @@
                                 </HBox>
                             </VBox>
 
+                            <fx:define>
+                                <ToggleGroup fx:id="collectionStatusGroup" />
+                            </fx:define>
                             <VBox styleClass="filter-box">
                                 <Label text="Finish" />
-                                <ComboBox fx:id="finishFilter" accessibleText="Finish" maxWidth="Infinity" />
+                                <fx:define>
+                                    <ToggleGroup fx:id="finishGroup" />
+                                </fx:define>
+                                <VBox fx:id="finishOptions" maxWidth="-Infinity" spacing="4.0">
+                                    <RadioButton fx:id="allFinishesRadio" accessibleText="All finishes" text="All" selected="true" toggleGroup="$finishGroup" />
+                                    <RadioButton fx:id="holoOnlyRadio" accessibleText="Holo only" text="Holo" toggleGroup="$finishGroup" />
+                                    <RadioButton fx:id="nonHoloOnlyRadio" accessibleText="Non-holo only" text="Non-holo" toggleGroup="$finishGroup" />
+                                </VBox>
                             </VBox>
+                            <StackPane>
+                                <VBox fx:id="collectionStatusBox" styleClass="filter-box">
+                                    <Label text="Collection status" />
+                                    <VBox fx:id="collectionStatusOptions" maxWidth="-Infinity" spacing="4.0">
+                                        <RadioButton fx:id="allCardsRadio" mnemonicParsing="false" selected="true" text="All" toggleGroup="$collectionStatusGroup" />
+                                        <RadioButton fx:id="highlightCollectedRadio" mnemonicParsing="false" text="Highlight collected" toggleGroup="$collectionStatusGroup" />
+                                    </VBox>
+                                </VBox>
+                                <VBox fx:id="conditionSortBox" styleClass="filter-box" visible="false">
+                                    <Label text="Sort by condition" />
+                                    <ComboBox fx:id="conditionSort" accessibleText="Sort by condition" maxWidth="Infinity" />
+                                </VBox>
+                            </StackPane>
 
                             <!-- Filter actions -->
                             <HBox id="filterActions" spacing="8.0">
                                 <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />
                             </HBox>
-
+                            <Region VBox.vgrow="ALWAYS" />
+                            <Separator id="statisticsDivider" />
+                            <HBox spacing="6.0">
+                                <ToggleButton fx:id="collectionButton" maxWidth="Infinity" mnemonicParsing="false" text="Collection" accessibleHelp="Show only cards you own" styleClass="collection-button" toggleGroup="$collectionStatusGroup" HBox.hgrow="ALWAYS" />
+                                <ToggleButton fx:id="wishlistButton" mnemonicParsing="false" text="★" accessibleText="Wishlist" styleClass="collection-button" toggleGroup="$collectionStatusGroup">
+                                    <tooltip><Tooltip text="Show Wishlist" /></tooltip>
+                                </ToggleButton>
+                            </HBox>
+                            <Button id="footerButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#openStatistics" text="Statistics" />
                         </VBox>
 
                         <!-- Each type button has a picture and shows its name on hover. -->

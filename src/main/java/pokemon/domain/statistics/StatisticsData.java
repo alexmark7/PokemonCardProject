@@ -31,7 +31,10 @@ public record StatisticsData(
     }
 
     public record ExpansionProgress(String name, String series, long owned, long total,
-                                    String logoUrl) {
+                                    String logoUrl, String setId) {
+        public ExpansionProgress(String name, String series, long owned, long total, String logoUrl) {
+            this(name, series, owned, total, logoUrl, null);
+        }
         public ExpansionProgress {
             Objects.requireNonNull(name);
             Objects.requireNonNull(series);

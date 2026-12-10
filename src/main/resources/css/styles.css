@@ -40,13 +40,12 @@
 }
 
 .label, .check-box, .radio-button { -fx-text-fill: -paper-text; }
-#cardNumberSeparator { -fx-fill: -paper-muted; }
 
 /* Shared letterpress buttons. The first layer is the lower edge;
  * equal total padding in normal and pressed states avoids layout jumps.
  * Focus uses a separate border, so it does not replace the paper layers.
  */
-.button, .toggle-button.collection-variant {
+.button, .toggle-button.collection-button, .toggle-button.collection-variant {
     -button-border-color: -paper-border;
     -button-face-color: -paper-surface;
     -button-edge-color: -paper-shadow;
@@ -66,12 +65,13 @@
     -fx-opacity: 1;
 }
 
-.button:hover, .toggle-button.collection-variant:hover {
+.button:hover, .toggle-button.collection-button:hover, .toggle-button.collection-variant:hover {
     -button-face-color: #faf6ea;
     -button-low-color: #ebe2cf;
 }
 
 .button:pressed, .button:armed,
+.toggle-button.collection-button:pressed, .toggle-button.collection-button:armed,
 .toggle-button.collection-variant:pressed, .toggle-button.collection-variant:armed {
     -button-face-color: -paper-low;
     -button-highlight-color: -paper-low;
@@ -82,7 +82,7 @@
 }
 
 /*noinspection CssInvalidPseudoSelector*/
-.button:focus-visible, .toggle-button.collection-variant:focus-visible {
+.button:focus-visible, .toggle-button.collection-button:focus-visible, .toggle-button.collection-variant:focus-visible {
     -fx-border-color: -paper-focus;
     -fx-border-insets: -2;
 }
@@ -116,6 +116,11 @@
 .card-thumbnail { -fx-cursor: hand; }
 
 /* Filter boxes: raised, restrained paper panels */
+#statisticsDivider > .line {
+    -fx-border-color: -paper-shadow transparent transparent transparent;
+    -fx-border-width: 3 0 0 0;
+}
+
 .filter-box, .typeColumn {
     -fx-alignment: top-center;
     -fx-spacing: 3;
@@ -233,7 +238,11 @@
     -fx-border-color: -paper-focus;
     -fx-border-radius: 4;
 }
-.radio-button:focused .radio { -fx-border-radius: 100; }
+.radio-button .radio {
+    -fx-border-color: transparent;
+    -fx-border-radius: 100;
+}
+.radio-button:focused .radio { -fx-border-color: -paper-focus; }
 
 /* Type filter buttons and icons: retain original images and animation. */
 .type-toggle {
@@ -266,9 +275,18 @@
 }
 .type-icon {
     -fx-background-size: cover;
+    -fx-border-color: -paper-muted;
+    -fx-border-width: 1;
     -fx-scale-x: 0.90;
     -fx-scale-y: 0.90;
     transition: -fx-scale-x 120ms ease-out, -fx-scale-y 120ms ease-out;
+}
+
+.type-symbol-outline {
+    -fx-fill: transparent;
+    -fx-stroke: -paper-muted;
+    -fx-stroke-width: 1;
+    -fx-stroke-type: inside;
 }
 .type-toggle:hover .type-icon {
     -fx-scale-x: 0.98;
@@ -545,9 +563,17 @@
     -fx-cursor: default;
 }
 
+#pageButtons .page-slot {
+    -fx-min-width: 68;
+    -fx-pref-width: 68;
+    -fx-max-width: 68;
+}
+#pageButtons .label.page-slot { -fx-alignment: center; }
+
 /* Active pagination button */
 #pageButtons .button.current-page,
-#pageButtons .button.current-page:disabled {
+#pageButtons .button.current-page:disabled,
+.toggle-button.collection-button:selected {
     -fx-background-color:
             #24365e,
             #293d6a,

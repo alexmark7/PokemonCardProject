@@ -23,7 +23,7 @@ public final class StatisticsDemoData {
             new Breakdown("Lightning",126,"#b58d35"), new Breakdown("Colorless",108,"#92928d"),
             new Breakdown("Fighting",96,"#a77654"), new Breakdown("Darkness",87,"#4d4d5c"),
             new Breakdown("Metal",65,"#85939e"), new Breakdown("Dragon",58,"#8573a9"),
-            new Breakdown("Fairy",38,"#cb94b7"), new Breakdown("Other / no type",270,"#b1a58f"));
+            new Breakdown("Fairy",38,"#cb94b7"), new Breakdown("Non-Pokémon",270,"#b1a58f"));
         var conditions = List.of(new Breakdown("Mint",104,"#348568"), new Breakdown("Near Mint",684,"#648448"),
             new Breakdown("Excellent",357,"#387bb1"), new Breakdown("Good",193,"#8d801e"),
             new Breakdown("Light Played",74,"#b77b22"), new Breakdown("Played",45,"#bd6b48"),

@@ -23,10 +23,16 @@ public class CardDetails {
     private Integer retreatCost;
     private String rarity;
 
-    private boolean holo;
+    private final boolean holo;
+    private final boolean bothFinishes;
 
     private String imagePath;
     private Integer releaseYear;
+    private final Evolution evolution;
+
+    public record Evolution(String from, String to) {
+        public static final Evolution NONE = new Evolution("", "");
+    }
 
     public CardDetails(
             String id,
@@ -65,6 +71,25 @@ public class CardDetails {
             String imagePath,
             Integer releaseYear)
     {
+        this(id, name, number, setId, setName, series, category, hp, types, evolutionStage,
+                retreatCost, rarity, holo, imagePath, releaseYear, false);
+    }
+
+    public CardDetails(String id, String name, String number, String setId, String setName,
+                       String series, Category category, Integer hp, ArrayList<PokemonType> types,
+                       EvolutionStage evolutionStage, Integer retreatCost, String rarity,
+                       boolean holo, String imagePath, Integer releaseYear, boolean bothFinishes)
+    {
+        this(id, name, number, setId, setName, series, category, hp, types, evolutionStage,
+                retreatCost, rarity, holo, imagePath, releaseYear, bothFinishes, Evolution.NONE);
+    }
+
+    public CardDetails(String id, String name, String number, String setId, String setName,
+                       String series, Category category, Integer hp, ArrayList<PokemonType> types,
+                       EvolutionStage evolutionStage, Integer retreatCost, String rarity,
+                       boolean holo, String imagePath, Integer releaseYear, boolean bothFinishes,
+                       Evolution evolution)
+    {
         this.id = id;
         this.name = name;
         this.number = number;
@@ -78,8 +103,14 @@ public class CardDetails {
         this.retreatCost = retreatCost;
         this.rarity = rarity;
         this.holo = holo;
+        this.bothFinishes = bothFinishes;
         this.imagePath = imagePath;
         this.releaseYear = releaseYear;
+        this.evolution = evolution;
+    }
+
+    public Evolution getEvolution() {
+        return evolution;
     }
 
     public String getId() {
@@ -155,6 +186,11 @@ public class CardDetails {
         return holo;
     }
 
+    // isHolo() describes the default printing. Filtering uses finish availability.
+    public boolean hasFinish(boolean holo) {
+        return bothFinishes || this.holo == holo;
+    }
+
 
     public String getImagePath() {
         return imagePath;
@@ -178,7 +214,7 @@ public class CardDetails {
                 + "Evolution stage: " + displayValue(evolutionStage) + "\n"
                 + "Retreat cost:    " + displayValue(retreatCost) + "\n"
                 + "Rarity:          " + displayValue(rarity) + "\n"
-                + "Variant:         " + (holo ? "Holo" : "Normal") + "\n"
+                + "Variant:         " + (bothFinishes ? "Normal / Holo" : holo ? "Holo" : "Normal") + "\n"
                 + "Release year:    " + displayValue(releaseYear) + "\n"
                 + "Image path:      " + displayValue(imagePath);
     }
