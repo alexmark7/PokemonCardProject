@@ -6,8 +6,8 @@ import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import pokemon.card.CardCatalogue;
-import pokemon.file.CardFileReader;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.persistence.CardFileReader;
 
 import java.io.IOException;
 import java.net.URL;
@@ -62,6 +62,6 @@ public class JavaFXUI extends Application {
             return resource;
         }
 
-        return Path.of("src/pokemon/ui/old/catalogue-view.fxml").toUri().toURL();
+        return Path.of("legacy/old-ui/catalogue-view.fxml").toUri().toURL();
     }
 }

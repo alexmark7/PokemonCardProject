@@ -470,7 +470,12 @@ public class PokemonUIController {
     // Reset the filters to their defaults and select every type again.
     @FXML
     private void clearFilters() {
-        updateFiltersTogether(this::resetFilterControls);
+        updateFiltersTogether(() -> {
+            resetFilterControls();
+            if (!collectionButton.isSelected()) {
+                allCardsRadio.setSelected(true);
+            }
+        });
     }
 
     private void resetFilterControls() {
@@ -484,7 +489,6 @@ public class PokemonUIController {
         rarityFilter.getSelectionModel().clearSelection();
         evolutionStageFilter.getSelectionModel().clearSelection();
         retreatCostFilter.getSelectionModel().clearSelection();
-        allCardsRadio.setSelected(true);
         allFinishesRadio.setSelected(true);
         conditionSort.setValue(CATALOGUE_ORDER);
         setAllTypesSelected(true);

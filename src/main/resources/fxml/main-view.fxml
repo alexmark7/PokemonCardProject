@@ -128,7 +128,7 @@
 
                             <!-- Filter actions -->
                             <HBox id="filterActions" spacing="8.0">
-                                <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="clear" HBox.hgrow="ALWAYS" />
+                                <Button id="filterAction1Button" maxWidth="Infinity" mnemonicParsing="false" onAction="#clearFilters" text="Clear" HBox.hgrow="ALWAYS" />
                             </HBox>
                             <Region VBox.vgrow="ALWAYS" />
                             <Separator id="statisticsDivider" />

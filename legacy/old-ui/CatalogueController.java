@@ -15,10 +15,10 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
-import pokemon.card.CardCatalogue;
-import pokemon.card.CardDetails;
-import pokemon.card.CardFilter;
-import pokemon.card.Expansion;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.card.CardDetails;
+import pokemon.domain.card.CardFilter;
+import pokemon.domain.card.Expansion;
 
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
