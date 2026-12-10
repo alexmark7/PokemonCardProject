@@ -18,6 +18,7 @@ public class PokemonUserCollectionController {
 
     private static final double CARD_WIDTH = 200;
     private static final double CARD_HEIGHT = 280;
+    private static final double CARD_RENDER_SCALE = 2;
 
     @FXML
     private TilePane cardGrid;
@@ -62,13 +63,14 @@ public class PokemonUserCollectionController {
     private VBox createCardTile(CollectionCardDetails entry) {
         String imagePath = entry.getCard().getImagePath();
         Image image = new Image(Path.of(imagePath).toUri().toString(),
-                CARD_WIDTH * 2, CARD_HEIGHT * 2, true, true, true);
+                CARD_WIDTH * CARD_RENDER_SCALE, CARD_HEIGHT * CARD_RENDER_SCALE, true, true, true);
 
         ImageView picture = new ImageView(image);
         picture.setFitWidth(CARD_WIDTH);
         picture.setFitHeight(CARD_HEIGHT);
         picture.setPreserveRatio(true);
-        HoloSheen artwork = new HoloSheen(picture);
+        picture.setSmooth(true);
+        HoloSheen artwork = new HoloSheen(picture, CARD_RENDER_SCALE, false);
         artwork.setHolo(entry.getCard().isHolo());
 
         Label quantity = new Label("x" + entry.getQuantity());

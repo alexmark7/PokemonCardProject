@@ -15,6 +15,10 @@ import java.util.List;
 public class CardFileReader {
 
     private static final String PLACEHOLDER_IMAGE_PATH = "data/pokemon-card-images/placeholder.jpg";
+    private static final String LEGACY_HEADER = "id,name,number,setId,setName,series,category,hp,types,"
+            + "evolutionStage,retreatCost,rarity,variants,imagePath";
+    private static final String DATED_HEADER = LEGACY_HEADER + ",releaseDate";
+    private static final String YEAR_HEADER = LEGACY_HEADER + ",releaseYear";
 
     public static CardCatalogue load(String filePath) {
 
@@ -23,14 +27,26 @@ public class CardFileReader {
         try {
 
             // Read each line of the CSV
-            List<String> lines = Files.readAllLines(Paths.get(filePath)
-            );
+            List<String> lines = Files.readAllLines(Paths.get(filePath));
 
             // Check if the CSV file is empty
             if (lines.isEmpty()) {
                 IO.println("CSV file is empty.");
                 return catalogue;
             }
+
+            String header = lines.getFirst();
+            if (header.startsWith("\uFEFF")) {
+                header = header.substring(1);
+            }
+            boolean hasLegacyDate = DATED_HEADER.equals(header);
+            boolean hasReleaseYear = YEAR_HEADER.equals(header) || hasLegacyDate;
+            if (!hasReleaseYear && !LEGACY_HEADER.equals(header)) {
+                IO.println("Invalid card CSV header: expected " + LEGACY_HEADER
+                        + " with an optional releaseYear or legacy releaseDate column at the end.");
+                return catalogue;
+            }
+            int expectedFields = header.split(",", -1).length;
 
             // Keep track of any rows we skip
             int skippedRows = 0;
@@ -45,12 +61,12 @@ public class CardFileReader {
                     continue;
                 }
 
-                // Keep an empty image-path field so we can replace it with the placeholder.
+                // Keep trailing empty fields, such as a missing image path or release year.
                 String[] values = line.split(",", -1);
 
-                // Each row must contain all 14 fields, including blank ones
-                if (values.length != 14) {
-                    IO.println("Invalid CSV at row " + (i + 1) + ": Expected 14 fields, found " + values.length);
+                if (values.length != expectedFields) {
+                    IO.println("Invalid CSV at row " + (i + 1) + ": Expected " + expectedFields
+                            + " fields from the header, found " + values.length);
                     skippedRows++;
                     continue;
                 }
@@ -63,6 +79,9 @@ public class CardFileReader {
                 }
 
                 String imagePath = values[13].trim();
+                Integer releaseYear = hasReleaseYear
+                        ? parseReleaseYear(values[14], hasLegacyDate, i + 1)
+                        : null;
 
                 if (imagePath.isBlank()) {
                     imagePath = PLACEHOLDER_IMAGE_PATH;
@@ -86,7 +105,8 @@ public class CardFileReader {
                         parseNullableInteger(values[10], "Retreat cost", i + 1),   // Retreat cost
                         values[11],                                               // Rarity
                         values[12].trim().equalsIgnoreCase("holo"),                // Holo; otherwise normal
-                        imagePath                                                 // Image path
+                        imagePath,                                                // Image path
+                        releaseYear                                               // Release year
                 );
                 // Save it in the catalogue
                 catalogue.addCard(card);
@@ -104,6 +124,19 @@ public class CardFileReader {
         }
 
         return catalogue;
+    }
+
+    private static Integer parseReleaseYear(String value, boolean legacyDate, int rowNumber) {
+        if (value.isBlank()) return null;
+        String year = value.strip();
+        int separator = year.indexOf('-');
+        if (legacyDate && separator >= 0) {
+            year = year.substring(0, separator);
+        }
+        if (!year.matches("[0-9]{4}")) {
+            throw new IllegalArgumentException("Invalid release year at row " + rowNumber + ": " + value);
+        }
+        return Integer.valueOf(year);
     }
 
     // Turns HP or retreat cost into a number, or null if it can't

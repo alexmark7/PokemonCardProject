@@ -26,6 +26,7 @@ public class CardDetails {
     private boolean holo;
 
     private String imagePath;
+    private Integer releaseYear;
 
     public CardDetails(
             String id,
@@ -43,6 +44,27 @@ public class CardDetails {
             boolean holo,
             String imagePath)
     {
+        this(id, name, number, setId, setName, series, category, hp, types, evolutionStage,
+                retreatCost, rarity, holo, imagePath, null);
+    }
+
+    public CardDetails(
+            String id,
+            String name,
+            String number,
+            String setId,
+            String setName,
+            String series,
+            Category category,
+            Integer hp,
+            ArrayList<PokemonType> types,
+            EvolutionStage evolutionStage,
+            Integer retreatCost,
+            String rarity,
+            boolean holo,
+            String imagePath,
+            Integer releaseYear)
+    {
         this.id = id;
         this.name = name;
         this.number = number;
@@ -57,6 +79,7 @@ public class CardDetails {
         this.rarity = rarity;
         this.holo = holo;
         this.imagePath = imagePath;
+        this.releaseYear = releaseYear;
     }
 
     public String getId() {
@@ -137,6 +160,10 @@ public class CardDetails {
         return imagePath;
     }
 
+    public Integer getReleaseYear() {
+        return releaseYear;
+    }
+
     // Formats all card details as a multiline string for display.
     public String getFullDetails() {
         return "ID:              " + displayValue(id) + "\n"
@@ -152,6 +179,7 @@ public class CardDetails {
                 + "Retreat cost:    " + displayValue(retreatCost) + "\n"
                 + "Rarity:          " + displayValue(rarity) + "\n"
                 + "Variant:         " + (holo ? "Holo" : "Normal") + "\n"
+                + "Release year:    " + displayValue(releaseYear) + "\n"
                 + "Image path:      " + displayValue(imagePath);
     }
 

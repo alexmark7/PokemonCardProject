@@ -68,7 +68,7 @@ final class HoloSheen extends StackPane {
         artwork = new Group(image);
         artwork.setMouseTransparent(true);
         if (renderScale != 1) {
-            // PerspectiveTransform samples in local coordinates before the popup's window scale.
+            // PerspectiveTransform samples the larger local image before it is scaled to display size.
             image.setFitWidth(image.getFitWidth() * renderScale);
             image.setFitHeight(image.getFitHeight() * renderScale);
             artwork.getTransforms().add(new Scale(1 / renderScale, 1 / renderScale));

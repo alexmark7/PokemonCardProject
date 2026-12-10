@@ -66,7 +66,7 @@
                             </VBox>
                             <VBox id="hpControl" styleClass="filter-box">
                                 <Label fx:id="hpLabel" text="HP: 0" />
-                                <Slider fx:id="hpSlider" />
+                                 <Slider fx:id="hpSlider" blockIncrement="10" majorTickUnit="10" minorTickCount="0" snapToTicks="true" />
                                 <AnchorPane fx:id="hpTickLabels">
                                     <Label styleClass="hp-tick" text="0" AnchorPane.leftAnchor="0.0" />
                                     <Label fx:id="maxHpTick" styleClass="hp-tick" AnchorPane.rightAnchor="0.0" />
@@ -109,9 +109,19 @@
                                 </HBox>
                             </VBox>
 
-                            <HBox styleClass="filter-box">
-                                <CheckBox fx:id="holoOnlyCheckBox" mnemonicParsing="false" text="Holo only" />
-                            </HBox>
+                            <VBox id="releaseYearBox" styleClass="filter-box">
+                                <Label text="Release year" />
+                                <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                    <TextField fx:id="fromReleaseYearField" accessibleText="Release year from" prefColumnCount="5" promptText="From" HBox.hgrow="ALWAYS" />
+                                    <Text text="―" />
+                                    <TextField fx:id="toReleaseYearField" accessibleText="Release year to" prefColumnCount="5" promptText="To" HBox.hgrow="ALWAYS" />
+                                </HBox>
+                            </VBox>
+
+                            <VBox styleClass="filter-box">
+                                <Label text="Finish" />
+                                <ComboBox fx:id="finishFilter" accessibleText="Finish" maxWidth="Infinity" />
+                            </VBox>
 
                             <!-- Filter actions -->
                             <HBox id="filterActions" spacing="8.0">

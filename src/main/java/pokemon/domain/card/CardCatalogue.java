@@ -1,6 +1,7 @@
 package pokemon.domain.card;
 
 import java.util.ArrayList;
+import java.math.BigInteger;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -8,9 +9,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // Holds all the cards we loaded
 public class CardCatalogue {
+
+    private static final Pattern CARD_NUMBER_PARTS = Pattern.compile("\\d+|\\D+");
 
     private ArrayList<CardDetails> cards;
 
@@ -124,7 +129,8 @@ public class CardCatalogue {
     ) {
         ArrayList<CardDetails> results = new ArrayList<>(cards);
 
-        Comparator<CardDetails> comparator = switch (sortBy.toLowerCase(Locale.ROOT)) {
+        String sortKey = sortBy.toLowerCase(Locale.ROOT);
+        Comparator<CardDetails> comparator = switch (sortKey) {
             case "name" ->
                     Comparator.comparing(CardDetails::getName,
                             Comparator.nullsFirst(Comparator.naturalOrder()));
@@ -155,16 +161,51 @@ public class CardCatalogue {
                     Comparator.comparing(CardDetails::getSetId,
                             Comparator.nullsFirst(Comparator.naturalOrder()));
 
+            case "releaseyear", "release year", "release year and number" -> {
+                Comparator<Integer> years = ascending
+                        ? Comparator.naturalOrder() : Comparator.reverseOrder();
+                yield Comparator.comparing(CardDetails::getReleaseYear,
+                                Comparator.nullsLast(years))
+                        .thenComparing(CardDetails::getNumber,
+                                Comparator.nullsLast(CardCatalogue::compareCardNumbers))
+                        .thenComparing(CardDetails::getSetId,
+                                Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(CardDetails::getId,
+                                Comparator.nullsFirst(Comparator.naturalOrder()));
+            }
+
             default ->
                     throw new IllegalArgumentException("Invalid sorting option");
         };
 
-        if (!ascending) {
+        if (!ascending && !sortKey.startsWith("release")) {
             comparator = comparator.reversed();
         }
 
         results.sort(comparator);
         return results;
+    }
+
+    private static int compareCardNumbers(String first, String second) {
+        Matcher firstParts = CARD_NUMBER_PARTS.matcher(first);
+        Matcher secondParts = CARD_NUMBER_PARTS.matcher(second);
+        while (firstParts.find() && secondParts.find()) {
+            String firstPart = firstParts.group();
+            String secondPart = secondParts.group();
+            boolean firstNumeric = Character.isDigit(firstPart.charAt(0));
+            boolean secondNumeric = Character.isDigit(secondPart.charAt(0));
+            int comparison;
+            if (firstNumeric && secondNumeric) {
+                BigInteger firstNumber = new BigInteger(firstPart);
+                BigInteger secondNumber = new BigInteger(secondPart);
+                comparison = firstNumber.compareTo(secondNumber);
+            } else {
+                comparison = firstPart.compareToIgnoreCase(secondPart);
+            }
+            if (comparison != 0) return comparison;
+        }
+        int remainingComparison = Boolean.compare(secondParts.hitEnd(), firstParts.hitEnd());
+        return remainingComparison == 0 ? first.compareToIgnoreCase(second) : remainingComparison;
     }
 
 }

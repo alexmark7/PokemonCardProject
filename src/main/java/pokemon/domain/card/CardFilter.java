@@ -9,10 +9,15 @@ import java.util.Set;
 
 public class CardFilter {
 
+    public enum HoloMode { ALL, HOLO_ONLY, EXCLUDE_HOLO }
+
     // Search
     private String name;
     private List<EvolutionStage> stages = new ArrayList<>();
     private Boolean holo;
+    private HoloMode holoMode = HoloMode.ALL;
+    private Integer fromReleaseYear;
+    private Integer toReleaseYear;
     private List<PokemonType> types = new ArrayList<>();
     private List<String> expansions = new ArrayList<>();
     private List<String> sets = new ArrayList<>();
@@ -57,6 +62,15 @@ public class CardFilter {
             return false;
         }
 
+        if (fromReleaseYear != null || toReleaseYear != null) {
+            Integer releaseYear = card.getReleaseYear();
+            if (releaseYear == null
+                    || (fromReleaseYear != null && releaseYear < fromReleaseYear)
+                    || (toReleaseYear != null && releaseYear > toReleaseYear)) {
+                return false;
+            }
+        }
+
         if (minCardNumber != null || maxCardNumber != null) {
             if (card.getNumber() == null) {
                 return false;
@@ -78,7 +92,9 @@ public class CardFilter {
         }
 
         // Holographic
-        if (holo != null && holo != card.isHolo()) {
+        if ((holoMode == HoloMode.HOLO_ONLY && !card.isHolo())
+                || (holoMode == HoloMode.EXCLUDE_HOLO && card.isHolo())
+                || (holoMode == HoloMode.ALL && holo != null && holo != card.isHolo())) {
             return false;
         }
 
@@ -194,6 +210,19 @@ public class CardFilter {
 
     public void setHolo(Boolean holo) {
         this.holo = holo;
+        this.holoMode = holo == null ? HoloMode.ALL : (holo ? HoloMode.HOLO_ONLY : HoloMode.EXCLUDE_HOLO);
+    }
+
+    public HoloMode getHoloMode() { return holoMode; }
+
+    public void setHoloMode(HoloMode holoMode) {
+        this.holoMode = holoMode == null ? HoloMode.ALL : holoMode;
+        this.holo = this.holoMode == HoloMode.ALL ? null : this.holoMode == HoloMode.HOLO_ONLY;
+    }
+
+    public void setReleaseYearRange(Integer from, Integer to) {
+        fromReleaseYear = from;
+        toReleaseYear = to;
     }
 
     public void setTypes(List<PokemonType> types) {

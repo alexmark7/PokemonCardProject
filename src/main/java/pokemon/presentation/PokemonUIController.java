@@ -29,6 +29,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.util.StringConverter;
 import pokemon.domain.card.CardCatalogue;
 import pokemon.domain.card.CardDetails;
 import pokemon.domain.card.CardFilter;
@@ -76,6 +77,12 @@ public class PokemonUIController {
     private TextField searchField;
 
     @FXML
+    private TextField fromReleaseYearField;
+
+    @FXML
+    private TextField toReleaseYearField;
+
+    @FXML
     private ComboBox<Expansion> expansionFilter;
 
     @FXML
@@ -109,7 +116,7 @@ public class PokemonUIController {
     private RadioButton uncollectedRadio;
 
     @FXML
-    private CheckBox holoOnlyCheckBox;
+    private ComboBox<CardFilter.HoloMode> finishFilter;
 
     @FXML
     private TextField firstCardNumberField;
@@ -165,22 +172,47 @@ public class PokemonUIController {
         cardGrid.widthProperty().addListener(gridResized);
         cardGrid.heightProperty().addListener(gridResized);
 
-        // Show the slider value as a whole number in the HP label.
-        hpSlider.valueProperty().addListener((observable, oldValue, value) ->
-                hpLabel.setText("HP: " + Math.round(value.doubleValue())));
+        hpSlider.valueProperty().addListener((observable, oldValue, value) -> {
+            // JavaFX's built-in snapping waits until the thumb is released.
+            hpSlider.adjustValue(value.doubleValue());
+            String label = "HP: " + Math.round(hpSlider.getValue());
+            if (!label.equals(hpLabel.getText())) {
+                hpLabel.setText(label);
+                refreshFilters();
+            }
+        });
+        finishFilter.getItems().setAll(CardFilter.HoloMode.values());
+        finishFilter.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(CardFilter.HoloMode mode) {
+                return mode == null ? "" : switch (mode) {
+                    case ALL -> "All finishes";
+                    case HOLO_ONLY -> "Holo only";
+                    case EXCLUDE_HOLO -> "Non-holo only";
+                };
+            }
+
+            @Override
+            public CardFilter.HoloMode fromString(String text) {
+                return finishFilter.getItems().stream()
+                        .filter(mode -> toString(mode).equals(text)).findFirst().orElse(null);
+            }
+        });
+        finishFilter.setValue(CardFilter.HoloMode.ALL);
 
         setUpTypeButtons();
         updateFiltersTogether(() -> setAllTypesSelected(true));
 
         InvalidationListener filterChanged = observable -> refreshFilters();
         searchField.textProperty().addListener(filterChanged);
+        fromReleaseYearField.textProperty().addListener(filterChanged);
+        toReleaseYearField.textProperty().addListener(filterChanged);
         expansionFilter.valueProperty().addListener(filterChanged);
-        hpSlider.valueProperty().addListener(filterChanged);
+        finishFilter.valueProperty().addListener(filterChanged);
         seriesFilter.valueProperty().addListener(filterChanged);
         rarityFilter.valueProperty().addListener(filterChanged);
         evolutionStageFilter.valueProperty().addListener(filterChanged);
         retreatCostFilter.valueProperty().addListener(filterChanged);
-        holoOnlyCheckBox.selectedProperty().addListener(filterChanged);
         allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
             if (newToggle == uncollectedRadio) {
                 reloadCollectedCardIds();
@@ -215,6 +247,8 @@ public class PokemonUIController {
                 .toList();
 
         cardFilter.setName(searchField.getText());
+        cardFilter.setReleaseYearRange(parseYearBound(fromReleaseYearField.getText()),
+                parseYearBound(toReleaseYearField.getText()));
         cardFilter.setSets(expansion == null ? List.of() : List.of(expansion.getId()));
         cardFilter.setMinHP(minHp == 0 ? null : minHp);
         cardFilter.setSeries(seriesFilter.getValue());
@@ -223,7 +257,7 @@ public class PokemonUIController {
         cardFilter.setMinRetreatCost(retreatCost);
         cardFilter.setMaxRetreatCost(retreatCost);
         cardFilter.setUncollectedOnly(allCardsRadio.getToggleGroup().getSelectedToggle() == uncollectedRadio);
-        cardFilter.setHolo(holoOnlyCheckBox.isSelected() ? Boolean.TRUE : null);
+        cardFilter.setHoloMode(finishFilter.getValue());
         cardFilter.setMinCardNumber(parseNumberBound(firstCardNumberField.getText()));
         cardFilter.setMaxCardNumber(parseNumberBound(lastCardNumberField.getText()));
         cardFilter.setTypes(selectedTypes.size() == typeButtons.size() ? List.of() : selectedTypes);
@@ -244,6 +278,11 @@ public class PokemonUIController {
         } catch (NumberFormatException exception) {
             return null;
         }
+    }
+
+    private static Integer parseYearBound(String text) {
+        String year = text.strip();
+        return year.matches("[0-9]{4}") ? Integer.valueOf(year) : null;
     }
 
     // Bulk changes should only filter the catalogue once.
@@ -356,6 +395,8 @@ public class PokemonUIController {
 
     private void resetFilterControls() {
         searchField.clear();
+        fromReleaseYearField.clear();
+        toReleaseYearField.clear();
         expansionFilter.getSelectionModel().clearSelection();
         hpSlider.setValue(hpSlider.getMin());
         seriesFilter.getSelectionModel().clearSelection();
@@ -363,7 +404,7 @@ public class PokemonUIController {
         evolutionStageFilter.getSelectionModel().clearSelection();
         retreatCostFilter.getSelectionModel().clearSelection();
         allCardsRadio.setSelected(true);
-        holoOnlyCheckBox.setSelected(false);
+        finishFilter.setValue(CardFilter.HoloMode.ALL);
         firstCardNumberField.clear();
         lastCardNumberField.clear();
         setAllTypesSelected(true);
@@ -392,11 +433,13 @@ public class PokemonUIController {
     // Disable the HP slider and hide its endpoint labels if no Pokémon card has positive HP.
     private void setHpRange(int maxHp) {
         boolean hasHp = maxHp > 0;
-        hpSlider.setMax(maxHp);
+        int steppedMax = hasHp ? ((maxHp + 9) / 10) * 10 : 0;
+        hpSlider.setMax(steppedMax);
+        hpSlider.setValue(Math.min(hpSlider.getValue(), steppedMax));
         hpSlider.setDisable(!hasHp);
         hpTickLabels.setVisible(hasHp);
         hpTickLabels.setManaged(hasHp);
-        maxHpTick.setText(Integer.toString(maxHp));
+        maxHpTick.setText(Integer.toString(steppedMax));
     }
 
     private static <T> void setChoices(ComboBox<T> menu, List<T> choices) {
@@ -414,7 +457,7 @@ public class PokemonUIController {
     // Refresh filter choices and rebuild the grid from the catalogue.
     void setCatalogue(CardCatalogue catalogue) {
         this.catalogue = catalogue;
-        allCards = catalogue.getCards();
+        allCards = CardCatalogue.sortCards(catalogue.getCards(), "releaseYear", true);
         reloadCollectedCardIds();
         displayedStartIndex = -1;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
