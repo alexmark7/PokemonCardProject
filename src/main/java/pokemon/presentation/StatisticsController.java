@@ -9,9 +9,12 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Arc;
+import pokemon.domain.card.CardCatalogue;
+import pokemon.domain.collection.CollectionCardDetails;
 import pokemon.domain.statistics.StatisticsData;
 import pokemon.domain.statistics.StatisticsDemoData;
 import pokemon.domain.statistics.StatisticsData.*;
+import pokemon.persistence.UserFileReader;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -27,12 +30,14 @@ public class StatisticsController {
     @FXML private TilePane expansionTiles;
     @FXML private ComboBox<String> seriesFilter, sortFilter;
     @FXML private Label totalCardsLabel, uniqueCardsLabel, duplicatesLabel, completionLabel,
-            donutLabel, catalogueCountLabel, growthValue, growthCaption, historyEmpty, expansionCount, dataStatus;
+            donutLabel, catalogueCountLabel, growthValue, growthCaption, historyEmpty, expansionCount, collectionStatus;
     @FXML private Arc completionArc;
     @FXML private LineChart<String, Number> growthChart;
     @FXML private CategoryAxis growthXAxis;
 
     private StatisticsData data = StatisticsData.empty();
+    private CardCatalogue catalogue;
+    private List<CollectionCardDetails> collection = List.of();
     private Consumer<ExpansionProgress> expansionAction;
     private static final String ALL_SERIES = "All series";
     private static final String COMPLETION = "Highest completion";
@@ -61,7 +66,6 @@ public class StatisticsController {
 
     public void setData(StatisticsData data) {
         this.data = Objects.requireNonNull(data);
-        dataStatus.setText(data.catalogueCards() == 0 ? "No catalogue data loaded" : "My collection");
         String previousSeries = seriesFilter.getValue();
         seriesFilter.getItems().setAll(ALL_SERIES);
         seriesFilter.getItems().addAll(data.expansions().stream().map(ExpansionProgress::series).distinct().sorted().toList());
@@ -74,7 +78,36 @@ public class StatisticsController {
 
     public void showDemo() {
         setData(StatisticsDemoData.create());
-        dataStatus.setText("DEMO DATA · Design preview");
+    }
+
+    void setCatalogue(CardCatalogue catalogue) {
+        this.catalogue = catalogue;
+    }
+
+    @FXML private void importCollection() {
+        if (catalogue == null) {
+            showCollectionStatus("The card catalogue is not loaded.");
+            return;
+        }
+        collection = UserFileReader.importFromCSV(catalogue);
+        showCollectionStatus(collection.isEmpty()
+                ? "No cards found in data/collection.csv."
+                : "Imported " + collection.size() + " cards from data/collection.csv.");
+    }
+
+    @FXML private void exportCollection() {
+        if (collection.isEmpty()) {
+            showCollectionStatus("Load a collection before exporting.");
+            return;
+        }
+        showCollectionStatus(UserFileReader.exportToCSV(collection)
+                ? "Exported " + collection.size() + " cards to data/collection.csv."
+                : "Could not export the collection to data/collection.csv.");
+    }
+
+    private void showCollectionStatus(String message) {
+        collectionStatus.setText(message);
+        show(collectionStatus, true);
     }
 
     public void setExpansionAction(Consumer<ExpansionProgress> action) {
@@ -211,6 +244,9 @@ public class StatisticsController {
     }
     private void updateGrowthChart() {
         growthChart.getData().clear();
+        NumberAxis yAxis = (NumberAxis) growthChart.getYAxis();
+        yAxis.setAutoRanging(true);
+        yAxis.setForceZeroInRange(true);
         var history = snapshots();
         historyEmpty.setVisible(history.isEmpty());
         if (history.isEmpty()) {
@@ -243,6 +279,20 @@ public class StatisticsController {
         }
         growthXAxis.setTickLabelRotation(total.getData().size() > 12 ? -65 : -30);
         growthChart.setCreateSymbols(total.getData().size() <= 1);
+        if (range.equals("Month")) {
+            // Both series share the axis, so include the lower opening count and any later dips.
+            long lower = unique.getData().stream()
+                    .mapToLong(point -> point.getYValue().longValue()).min().orElseThrow();
+            long upper = total.getData().stream()
+                    .mapToLong(point -> point.getYValue().longValue()).max().orElseThrow();
+            long span = upper - lower;
+            double tick = Math.max(1, Math.ceil(span / 5.0));
+            yAxis.setAutoRanging(false);
+            yAxis.setForceZeroInRange(false);
+            yAxis.setLowerBound(lower);
+            yAxis.setUpperBound(lower + tick * Math.max(1, Math.ceil(span / tick)));
+            yAxis.setTickUnit(tick);
+        }
         growthChart.getData().addAll(total, unique);
         Snapshot last = history.lastEntry().getValue();
         var before = history.lowerEntry(start);

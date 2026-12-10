@@ -363,12 +363,6 @@ public class PokemonUIController {
         allTypesCheckBox.setIndeterminate(selectedCount > 0 && !allSelected);
     }
 
-    // Open the user's collection in the same window.
-    @FXML
-    private void openUserCollection() {
-        ViewNavigator.showUserCollection();
-    }
-
     // Open the collection popup for the card the user clicked.
     private void openCard(CardDetails card) {
         try {

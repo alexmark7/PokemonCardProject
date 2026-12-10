@@ -47,7 +47,7 @@
                                 <Button id="page5Button" maxWidth="Infinity" mnemonicParsing="false" text="5" HBox.hgrow="ALWAYS" />
                                 <Button id="page20Button" maxWidth="Infinity" mnemonicParsing="false" text="20" HBox.hgrow="ALWAYS" />
                             </HBox>
-                            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#openUserCollection" text="knap" />
+                            <Button id="footerButton" alignment="CENTER_RIGHT" contentDisplay="CENTER" graphicTextGap="6.0" mnemonicParsing="false" onAction="#openStatistics" text="Statistics" />
                         </HBox>
                     </VBox>
 

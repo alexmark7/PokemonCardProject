@@ -20,7 +20,7 @@ public class UserFileReader {
     private static final String COLLECTION_HEADER = "Name;CardNumber;Quantity";
 
     // Writes the collection to a CSV file, one row per entry.
-    public static void exportToCSV(List<CollectionCardDetails> cards) {
+    public static boolean exportToCSV(List<CollectionCardDetails> cards) {
         List<String> lines = new ArrayList<>();
         lines.add(COLLECTION_HEADER);
 
@@ -31,8 +31,10 @@ public class UserFileReader {
 
         try {
             Files.write(COLLECTION_FILE, lines);
+            return true;
         } catch (IOException e) {
             System.err.println("Could not export collection: " + e.getMessage());
+            return false;
         }
     }
 

@@ -18,7 +18,8 @@
                 <Button text="Back" onAction="#goBack"/>
                 <Label text="Collection statistics" styleClass="stats-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="dataStatus" styleClass="stats-muted"/>
+                <Button text="Import" onAction="#importCollection"/>
+                <Button text="Export" onAction="#exportCollection"/>
             </HBox>
             <HBox spacing="8">
                 <ToggleButton text="Overview" toggleGroup="$navigationGroup" selected="true" styleClass="stats-toggle" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
@@ -30,6 +31,9 @@
             </HBox>
         </VBox>
     </top>
+    <bottom>
+        <Label fx:id="collectionStatus" styleClass="stats-muted" visible="false" managed="false"/>
+    </bottom>
     <center>
         <StackPane fx:id="statisticsContent">
             <VBox fx:id="overviewPane" spacing="12">
