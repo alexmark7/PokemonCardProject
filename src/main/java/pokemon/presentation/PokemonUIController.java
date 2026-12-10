@@ -342,6 +342,12 @@ public class PokemonUIController {
         }
     }
 
+    // Open the collection statistics view.
+    @FXML
+    private void openStatistics() {
+        ViewNavigator.showStatistics();
+    }
+
     // Reset the filters to their defaults and select every type again.
     @FXML
     private void clearFilters() {
@@ -450,7 +456,16 @@ public class PokemonUIController {
         for (var child : pageButtons.getChildren()) {
             Button button = (Button) child;
             int page = Integer.parseInt(button.getText());
-            button.setDisable(page > pageCount || page == currentPage);
+
+            boolean isCurrentPage = page == currentPage && pageCount > 0;
+
+            button.setDisable(page > pageCount || isCurrentPage);
+
+            button.getStyleClass().remove("current-page");
+
+            if (isCurrentPage) {
+                button.getStyleClass().add("current-page");
+            }
         }
 
         int startIndex = (currentPage - 1) * cardsPerPage;

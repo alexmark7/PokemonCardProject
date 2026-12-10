@@ -1,0 +1,89 @@
+/* Self-contained, scoped to the statistics view. No catalogue CSS replacement. */
+.statistics-view {
+    -stats-paper: #e8e3d8;
+    -stats-panel: #f5f0e2;
+    -stats-highlight: #fffcf4;
+    -stats-border: #c8bea8;
+    -stats-shadow: #b1a58f;
+    -stats-track: #ded5c1;
+    -stats-ink: #354f89;
+    -stats-muted: #655c4d;
+    -stats-green: #648448;
+    -fx-base: -stats-panel;
+    -fx-accent: -stats-ink;
+    -fx-focus-color: #233857;
+    -fx-faint-focus-color: transparent;
+    -fx-font-family: "System";
+    -fx-background-color: -stats-paper,
+      linear-gradient(from 0px 0px to 3px 0px, repeat, rgba(90,75,50,0.045) 0%, transparent 40%, transparent 100%),
+      linear-gradient(from 0px 0px to 0px 4px, repeat, rgba(255,255,255,0.18) 0%, transparent 40%, transparent 100%);
+    -fx-padding: 14;
+}
+.statistics-view .stats-header { -fx-padding: 0 0 12 0; }
+.statistics-view .label { -fx-text-fill: #343c4b; }
+.statistics-view .stats-title { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: -stats-ink; }
+.statistics-view .stats-section-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -stats-ink; }
+.statistics-view .stats-value { -fx-font-size: 29px; -fx-font-weight: bold; -fx-text-fill: -stats-ink; }
+.statistics-view .stats-tile-value { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -stats-ink; }
+.statistics-view .stats-complete-value { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -stats-green; }
+.statistics-view .stats-muted { -fx-font-size: 12px; -fx-text-fill: -stats-muted; }
+.statistics-view .stats-fact-value { -fx-font-weight: bold; -fx-text-fill: -stats-ink; }
+.statistics-view .stats-panel {
+    -fx-background-color: -stats-shadow, -stats-border, -stats-panel;
+    -fx-background-insets: 0, 0 0 2 0, 1 1 3 1;
+    -fx-background-radius: 7, 7, 6;
+    -fx-padding: 12 14 14 14;
+}
+.statistics-view .stats-kpi { -fx-padding: 10 14 12 14; }
+.statistics-view .stats-expansion-tile { -fx-min-height: 120; }
+.statistics-view .stats-toggle, .statistics-view .button {
+    -fx-background-color: -stats-shadow, -stats-border, linear-gradient(to bottom, -stats-highlight, -stats-panel 35%, #e3dac6);
+    -fx-background-insets: 0, 0 0 3 0, 1 1 4 1;
+    -fx-background-radius: 6, 6, 5;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-text-fill: -stats-ink;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 6 12 9 12;
+}
+.statistics-view .stats-toggle:hover, .statistics-view .button:hover {
+    -fx-background-color: -stats-shadow, -stats-border, linear-gradient(to bottom, #ffffff, #eee5d3);
+}
+.statistics-view .stats-toggle:pressed, .statistics-view .button:pressed,
+.statistics-view .stats-toggle:armed, .statistics-view .button:armed {
+    -fx-background-insets: 0, 3 0 0 0, 4 1 1 1;
+    -fx-padding: 9 12 6 12;
+}
+.statistics-view .stats-toggle:selected, .statistics-view .stats-toggle:selected:hover {
+    -fx-background-color: #24365e, #293d6a, linear-gradient(to bottom, #354f89, #405b90);
+    -fx-background-insets: 0, 3 0 0 0, 4 1 1 1;
+    -fx-text-fill: -stats-highlight;
+    -fx-padding: 9 12 6 12;
+}
+.statistics-view .stats-toggle:focus-visible, .statistics-view .button:focus-visible {
+    -fx-border-color: #233857;
+    -fx-border-insets: -2;
+}
+.statistics-view .stats-range { -fx-font-size: 11px; -fx-min-width: 54; }
+.statistics-view .stats-scroll, .statistics-view .stats-scroll > .viewport { -fx-background-color: transparent; }
+.statistics-view .stats-scroll { -fx-padding: 0; -fx-background-insets: 0; }
+.statistics-view .stats-progress { -fx-pref-height: 12; -fx-min-height: 10; -fx-accent: -stats-ink; }
+.statistics-view .stats-progress > .track { -fx-background-color: -stats-track; -fx-background-radius: 4; -fx-background-insets: 0; }
+.statistics-view .stats-progress > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 0; -fx-background-radius: 4; -fx-padding: 4; }
+.statistics-view .stats-progress-complete { -fx-accent: -stats-green; }
+.statistics-view .chart { -fx-padding: 2; }
+.statistics-view .chart-content { -fx-padding: 2; }
+.statistics-view .chart-plot-background { -fx-background-color: transparent; }
+.statistics-view .chart-horizontal-grid-lines { -fx-stroke: #d3c8b3; -fx-stroke-dash-array: 3 4; }
+.statistics-view .chart-vertical-grid-lines { -fx-stroke: transparent; }
+.statistics-view .axis { -fx-tick-label-fill: -stats-muted; -fx-tick-label-font-size: 10px; }
+.statistics-view .chart-legend { -fx-background-color: transparent; -fx-padding: 3; }
+.statistics-view .stats-growth-chart .default-color0.chart-series-line { -fx-stroke: -stats-ink; -fx-stroke-width: 2.8px; }
+.statistics-view .stats-growth-chart .default-color1.chart-series-line { -fx-stroke: -stats-green; -fx-stroke-width: 2.4px; }
+.statistics-view .stats-growth-chart .default-color0.chart-line-symbol,
+.statistics-view .stats-growth-chart .default-color0.chart-legend-item-symbol { -fx-background-color: -stats-ink, -stats-panel; }
+.statistics-view .stats-growth-chart .default-color1.chart-line-symbol,
+.statistics-view .stats-growth-chart .default-color1.chart-legend-item-symbol { -fx-background-color: -stats-green, -stats-panel; }
+.statistics-view .stats-history-chart .default-color0.chart-bar { -fx-bar-fill: -stats-ink; }

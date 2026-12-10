@@ -46,14 +46,22 @@ final class ViewNavigator {
         stage.getScene().setRoot(userCollectionView);
     }
 
+    // Return to the existing catalogue without reloading its FXML.
     static void showCatalogue() {
         stage.getScene().setRoot(catalogueView);
     }
 
+    // Load the statistics view once, then reuse it on later visits.
     static void showStatistics() {
         if (statisticsView == null) {
             try {
-                statisticsView = FXMLLoader.load(FxmlResources.url(STATISTICS_VIEW));
+                FXMLLoader loader = new FXMLLoader(FxmlResources.url(STATISTICS_VIEW));
+                Parent root = loader.load();
+                StatisticsController controller = loader.getController();
+
+                // Preview only; replace with setData(realData) when connected.
+                controller.showDemo();
+                statisticsView = root;
             } catch (IOException exception) {
                 throw new UncheckedIOException(exception);
             }
