@@ -2,18 +2,20 @@ package pokemon.presentation;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import pokemon.domain.card.CardCatalogue;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.function.Consumer;
 
 // Switches between the catalogue and statistics views.
 final class ViewNavigator {
 
     private static final String STATISTICS_VIEW = "fxml/statistics-view.fxml";
 
-    private static Stage stage;
+    private static Consumer<Parent> showView;
     private static Parent catalogueView;
     private static Parent statisticsView;
     private static StatisticsController statisticsController;
@@ -24,14 +26,22 @@ final class ViewNavigator {
     // Keep the catalogue view so going back returns to the same window state.
     static void initialize(Stage stage, Parent catalogueView, CardCatalogue catalogue,
                            PokemonUIController catalogueController) {
-        ViewNavigator.stage = stage;
+        initialize(stage.getScene()::setRoot, catalogueView, catalogue, catalogueController, 1);
+    }
+
+    static void initialize(Consumer<Parent> showView, Parent catalogueView, CardCatalogue catalogue,
+                           PokemonUIController catalogueController, double scale) {
+        ViewNavigator.showView = showView;
         ViewNavigator.catalogueView = catalogueView;
         preloadStatistics(catalogue, catalogueController);
+        if (scale != 1) {
+            statisticsView.getTransforms().add(new Scale(scale, scale));
+        }
     }
 
     // Return to the existing catalogue without reloading its FXML.
     static void showCatalogue() {
-        stage.getScene().setRoot(catalogueView);
+        showView.accept(catalogueView);
     }
 
     static void collectionSaved() {
@@ -67,6 +77,6 @@ final class ViewNavigator {
 
     static void showStatistics() {
         statisticsController.refreshSavedCollection(false);
-        stage.getScene().setRoot(statisticsView);
+        showView.accept(statisticsView);
     }
 }

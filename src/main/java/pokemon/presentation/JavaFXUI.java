@@ -6,7 +6,9 @@ import javafx.beans.InvalidationListener;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import pokemon.domain.card.CardCatalogue;
 import pokemon.persistence.CardFileReader;
@@ -15,6 +17,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 public class JavaFXUI extends Application {
+
+    private static final double UI_SCALE = 0.9;
 
     private CardCatalogue catalogue;
 
@@ -36,10 +40,22 @@ public class JavaFXUI extends Application {
         // Set the Poké Ball icon for the window and taskbar.
         stage.getIcons().add(new Image(Path.of("data/app-icon.png").toUri().toString()));
 
-        Scene scene = new Scene(root);
+        // Give the view its original layout space, then scale it to fit the window.
+        Pane viewport = new Pane() {
+            @Override
+            protected void layoutChildren() {
+                getChildren().getFirst().resize(getWidth() / UI_SCALE, getHeight() / UI_SCALE);
+            }
+        };
+        root.getTransforms().add(new Scale(UI_SCALE, UI_SCALE));
+        viewport.getChildren().add(root);
+        Scene scene = new Scene(viewport);
         scene.getStylesheets().add(FxmlResources.url("css/styles.css").toExternalForm());
         stage.setScene(scene);
-        ViewNavigator.initialize(stage, root, catalogue, controller);
+        ViewNavigator.initialize(view -> {
+            viewport.getChildren().setAll(view);
+            viewport.requestLayout();
+        }, root, catalogue, controller, UI_SCALE);
 
         // Lay out the smallest window first so we know how much room the type icons need.
         root.applyCss();
@@ -53,7 +69,9 @@ public class JavaFXUI extends Application {
         double minContentWidth = Math.ceil(root.minWidth(-1));
         double minContentHeight = Math.ceil(root.minHeight(minContentWidth));
         root.setMinSize(minContentWidth, minContentHeight);
-        root.setPrefSize(minContentWidth, minContentHeight);
+        viewport.setPrefSize(Math.ceil(minContentWidth * UI_SCALE), Math.ceil(minContentHeight * UI_SCALE));
+        viewport.setMinSize(Math.ceil(minContentWidth * UI_SCALE), Math.ceil(minContentHeight * UI_SCALE));
+        stage.sizeToScene();
 
         // The title bar and borders can arrive after the window opens.
         // Update the limit after JavaFX has both the window size and its content size.
@@ -61,8 +79,8 @@ public class JavaFXUI extends Application {
             if (stage.isShowing() && !stage.isMaximized() && !stage.isFullScreen()) {
                 double frameWidth = Math.max(0, stage.getWidth() - scene.getWidth());
                 double frameHeight = Math.max(0, stage.getHeight() - scene.getHeight());
-                stage.setMinWidth(Math.ceil(minContentWidth + frameWidth));
-                stage.setMinHeight(Math.ceil(minContentHeight + frameHeight));
+                stage.setMinWidth(Math.ceil(minContentWidth * UI_SCALE + frameWidth));
+                stage.setMinHeight(Math.ceil(minContentHeight * UI_SCALE + frameHeight));
             }
         };
         InvalidationListener windowResized = observable -> Platform.runLater(updateMinimumSize);

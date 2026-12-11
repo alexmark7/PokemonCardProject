@@ -174,6 +174,7 @@ public class PokemonUIController {
     private List<CardDetails> allCards = List.of();
     private CardCatalogue catalogue;
     private Set<String> collectedCardIds = Set.of();
+    private Set<String> collectedFinishes = Set.of();
     private Set<String> wishlist = Set.of();
     private static final String CATALOGUE_ORDER = "Catalogue order";
     private Map<Condition, Set<String>> collectedIdsByCondition = Map.of();
@@ -242,24 +243,38 @@ public class PokemonUIController {
         evolutionStageFilter.valueProperty().addListener(filterChanged);
         retreatCostFilter.valueProperty().addListener(filterChanged);
         allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
-            if (newToggle == null) {
-                allCardsRadio.setSelected(true);
-                return;
+            if (newToggle == highlightCollectedRadio && !updatingFilters) {
+                reloadCollectedCardIds();
             }
+            if (!collectionButton.isSelected()) {
+                refreshFilters();
+            }
+        });
+        collectionButton.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
             if (newToggle == wishlistButton) {
                 reloadWishlist();
-            } else if (!updatingFilters && newToggle != allCardsRadio) {
+            }
+            if (newToggle == collectionButton) {
+                allCardsRadio.getToggleGroup().selectToggle(null);
+            } else if (allCardsRadio.getToggleGroup().getSelectedToggle() == null) {
+                allCardsRadio.setSelected(true);
+            }
+            if (!updatingFilters && (newToggle == collectionButton || highlightCollectedRadio.isSelected())) {
                 reloadCollectedCardIds();
             }
             refreshFilters();
         });
         pokemonView.sceneProperty().addListener((observable, oldScene, newScene) -> {
-            if (newScene != null && wishlistButton.isSelected()) {
-                reloadWishlist();
-                refreshFilters(false);
-            } else if (newScene != null && !allCardsRadio.isSelected()) {
-                reloadCollectedCardIds();
-                refreshFilters(false);
+            if (newScene != null) {
+                if (wishlistButton.isSelected()) {
+                    reloadWishlist();
+                }
+                if (collectionButton.isSelected() || highlightCollectedRadio.isSelected()) {
+                    reloadCollectedCardIds();
+                }
+                if (wishlistButton.isSelected() || collectionButton.isSelected() || highlightCollectedRadio.isSelected()) {
+                    refreshFilters(false);
+                }
             }
         });
     }
@@ -503,6 +518,7 @@ public class PokemonUIController {
         updateFiltersTogether(() -> {
             resetFilterControls();
             if (!collectionButton.isSelected()) {
+                wishlistButton.setSelected(false);
                 allCardsRadio.setSelected(true);
             }
         }, false);
@@ -586,10 +602,12 @@ public class PokemonUIController {
             return;
         }
         Set<String> ownedIds = new HashSet<>();
+        Set<String> ownedFinishes = new HashSet<>();
         Map<Condition, Set<String>> idsByCondition = new EnumMap<>(Condition.class);
         try {
             for (CollectionCardDetails entry : UserFileReader.readCollection(catalogue)) {
                 ownedIds.add(entry.getCardId());
+                ownedFinishes.add(WishlistFile.entry(entry.getCardId(), entry.isHolo()));
                 if (entry.getCondition() != null) {
                     idsByCondition.computeIfAbsent(entry.getCondition(), condition -> new HashSet<>())
                             .add(entry.getCardId());
@@ -599,6 +617,7 @@ public class PokemonUIController {
             System.err.println("Could not read the collection: " + exception.getMessage());
         }
         collectedCardIds = ownedIds;
+        collectedFinishes = ownedFinishes;
         collectedIdsByCondition = idsByCondition;
         cardFilter.setCollectedCardIds(collectedCardIds);
     }
@@ -790,8 +809,12 @@ public class PokemonUIController {
             if (thumbnail.getUserData() != card) {
                 setCardPicture(thumbnail, card);
             }
-            boolean gray = highlightCollectedRadio.isSelected() && !collectedCardIds.contains(card.getId());
-            thumbnail.setHolo(displayHolo(card));
+            boolean holo = displayHolo(card);
+            boolean owned = wishlistButton.isSelected()
+                    ? collectedFinishes.contains(WishlistFile.entry(card.getId(), holo))
+                    : collectedCardIds.contains(card.getId());
+            boolean gray = highlightCollectedRadio.isSelected() && !owned;
+            thumbnail.setHolo(holo);
             thumbnail.setEffect(gray ? missingCardColor : null);
             thumbnail.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
         }
