@@ -45,7 +45,7 @@ public class JavaFXUI extends Application {
         Pane viewport = new Pane() {
             @Override
             protected void layoutChildren() {
-                Region view = (Region) getChildren().getFirst();
+                Region view = (Region) getChildren().getLast();
                 // Both views use the startup window as their zoom reference.
                 double widthRatio = getWidth() / getPrefWidth();
                 double heightRatio = getHeight() / getPrefHeight();
@@ -60,10 +60,10 @@ public class JavaFXUI extends Application {
         Scene scene = new Scene(viewport);
         scene.getStylesheets().add(FxmlResources.url("css/styles.css").toExternalForm());
         stage.setScene(scene);
-        ViewNavigator.initialize(view -> {
-            viewport.getChildren().getFirst().getTransforms().remove(uiScale);
-            view.getTransforms().add(uiScale);
-            viewport.getChildren().setAll(view);
+        var statistics = ViewNavigator.initialize(view -> {
+            viewport.getChildren().getLast().setVisible(false);
+            view.toFront();
+            view.setVisible(true);
             viewport.requestLayout();
         }, root, catalogue, controller);
 
@@ -81,6 +81,14 @@ public class JavaFXUI extends Application {
         root.setMinSize(minContentWidth, minContentHeight);
         viewport.setPrefSize(Math.ceil(minContentWidth * UI_SCALE), Math.ceil(minContentHeight * UI_SCALE));
         viewport.setMinSize(Math.ceil(minContentWidth * UI_SCALE), Math.ceil(minContentHeight * UI_SCALE));
+        // Keep Statistics in the scene so its first CSS and layout pass happen at startup.
+        statistics.setVisible(false);
+        statistics.setManaged(false);
+        statistics.getTransforms().add(uiScale);
+        viewport.getChildren().addFirst(statistics);
+        statistics.resize(viewport.getPrefWidth() / UI_SCALE, viewport.getPrefHeight() / UI_SCALE);
+        statistics.applyCss();
+        statistics.layout();
         stage.sizeToScene();
 
         // The title bar and borders can arrive after the window opens.

@@ -28,11 +28,12 @@ final class ViewNavigator {
         initialize(stage.getScene()::setRoot, catalogueView, catalogue, catalogueController);
     }
 
-    static void initialize(Consumer<Parent> showView, Parent catalogueView, CardCatalogue catalogue,
-                           PokemonUIController catalogueController) {
+    static Parent initialize(Consumer<Parent> showView, Parent catalogueView, CardCatalogue catalogue,
+                             PokemonUIController catalogueController) {
         ViewNavigator.showView = showView;
         ViewNavigator.catalogueView = catalogueView;
         preloadStatistics(catalogue, catalogueController);
+        return statisticsView;
     }
 
     // Return to the existing catalogue without reloading its FXML.
