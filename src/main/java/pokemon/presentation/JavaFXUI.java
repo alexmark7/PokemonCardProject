@@ -18,7 +18,7 @@ import java.nio.file.Path;
 
 public class JavaFXUI extends Application {
 
-    private static final double UI_SCALE = 0.9;
+    private static final double UI_SCALE = 1;
 
     private CardCatalogue catalogue;
 
@@ -40,22 +40,32 @@ public class JavaFXUI extends Application {
         // Set the Poké Ball icon for the window and taskbar.
         stage.getIcons().add(new Image(Path.of("data/app-icon.png").toUri().toString()));
 
-        // Give the view its original layout space, then scale it to fit the window.
+        // Scale the active view uniformly as the window grows.
+        Scale uiScale = new Scale(UI_SCALE, UI_SCALE);
         Pane viewport = new Pane() {
             @Override
             protected void layoutChildren() {
-                getChildren().getFirst().resize(getWidth() / UI_SCALE, getHeight() / UI_SCALE);
+                Region view = (Region) getChildren().getFirst();
+                // Both views use the startup window as their zoom reference.
+                double widthRatio = getWidth() / getPrefWidth();
+                double heightRatio = getHeight() / getPrefHeight();
+                double scale = UI_SCALE * Math.max(1, Math.min(widthRatio, heightRatio));
+                uiScale.setX(scale);
+                uiScale.setY(scale);
+                view.resize(getWidth() / scale, getHeight() / scale);
             }
         };
-        root.getTransforms().add(new Scale(UI_SCALE, UI_SCALE));
+        root.getTransforms().add(uiScale);
         viewport.getChildren().add(root);
         Scene scene = new Scene(viewport);
         scene.getStylesheets().add(FxmlResources.url("css/styles.css").toExternalForm());
         stage.setScene(scene);
         ViewNavigator.initialize(view -> {
+            viewport.getChildren().getFirst().getTransforms().remove(uiScale);
+            view.getTransforms().add(uiScale);
             viewport.getChildren().setAll(view);
             viewport.requestLayout();
-        }, root, catalogue, controller, UI_SCALE);
+        }, root, catalogue, controller);
 
         // Lay out the smallest window first so we know how much room the type icons need.
         root.applyCss();

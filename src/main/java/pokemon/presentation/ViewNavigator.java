@@ -2,7 +2,6 @@ package pokemon.presentation;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import pokemon.domain.card.CardCatalogue;
 
@@ -26,17 +25,14 @@ final class ViewNavigator {
     // Keep the catalogue view so going back returns to the same window state.
     static void initialize(Stage stage, Parent catalogueView, CardCatalogue catalogue,
                            PokemonUIController catalogueController) {
-        initialize(stage.getScene()::setRoot, catalogueView, catalogue, catalogueController, 1);
+        initialize(stage.getScene()::setRoot, catalogueView, catalogue, catalogueController);
     }
 
     static void initialize(Consumer<Parent> showView, Parent catalogueView, CardCatalogue catalogue,
-                           PokemonUIController catalogueController, double scale) {
+                           PokemonUIController catalogueController) {
         ViewNavigator.showView = showView;
         ViewNavigator.catalogueView = catalogueView;
         preloadStatistics(catalogue, catalogueController);
-        if (scale != 1) {
-            statisticsView.getTransforms().add(new Scale(scale, scale));
-        }
     }
 
     // Return to the existing catalogue without reloading its FXML.
