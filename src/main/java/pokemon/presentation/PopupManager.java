@@ -5,9 +5,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
-import javafx.fxml.FXMLLoader;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
-import javafx.scene.effect.Effect;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -18,9 +17,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Scale;
 import javafx.util.Duration;
 
-import java.io.IOException;
-
-public class PopupManager {
+final class PopupManager {
 
     // Animation settings
     private static final double BLUR_RADIUS = 10;
@@ -40,29 +37,21 @@ public class PopupManager {
     // Popup state
     private Region currentPopup;
     private final Scale windowScale = new Scale();
-    private GaussianBlur blur;
+    private final GaussianBlur blur = new GaussianBlur(0);
     private Timeline animation;
 
-    private Effect previousEffect;
     private Node previousFocus;
 
-    public PopupManager(Node mainContent, StackPane popupOverlay, Pane popupBackground) {
+    PopupManager(Node mainContent, StackPane popupOverlay, Pane popupBackground) {
         this.mainContent = mainContent;
         this.popupOverlay = popupOverlay;
         this.popupBackground = popupBackground;
 
-        initialise();
-    }
-
-    private void initialise() {
         popupOverlay.setVisible(false);
         popupOverlay.setManaged(false);
         popupOverlay.setFocusTraversable(true);
 
-        // Darken the background
-        popupBackground.setStyle(
-                "-fx-background-color: rgba(0, 0, 0, 0.25);"
-        );
+        popupBackground.setStyle("-fx-background-color: rgba(0, 0, 0, 0.25);");
 
         // Close when clicking outside the popup
         popupBackground.setOnMouseClicked(event -> closePopup());
@@ -70,7 +59,7 @@ public class PopupManager {
             if (currentPopup == null || event.getTarget() == popupBackground) {
                 return;
             }
-            var popupBounds = currentPopup.localToScene(currentPopup.getLayoutBounds());
+            Bounds popupBounds = currentPopup.localToScene(currentPopup.getLayoutBounds());
             if (!popupBounds.contains(event.getSceneX(), event.getSceneY())) {
                 closePopup();
                 event.consume();
@@ -103,26 +92,12 @@ public class PopupManager {
         });
     }
 
-    // Open a popup directly from an FXML file
-    public <T> T openPopup(String fxmlPath) throws IOException {
-        FXMLLoader loader = new FXMLLoader(FxmlResources.url(fxmlPath));
-
-        Region popup = loader.load();
-
-        openPopup(popup);
-
-        return loader.getController();
-    }
-
-    // Open an already loaded popup
-    public void openPopup(Region popup) {
+    void openPopup(Region popup) {
         if (currentPopup != null) {
             return;
         }
 
         currentPopup = popup;
-
-        previousEffect = mainContent.getEffect();
 
         if (mainContent.getScene() != null) {
             previousFocus = mainContent.getScene().getFocusOwner();
@@ -140,15 +115,9 @@ public class PopupManager {
 
         popup.setPickOnBounds(true);
 
-        // Add popup above the dark background
-        popupOverlay.getChildren().setAll(
-                popupBackground,
-                popup
-        );
-
-        // Prepare blur
-        blur = new GaussianBlur(0);
-        blur.setInput(previousEffect);
+        popupOverlay.getChildren().add(popup);
+        blur.setInput(mainContent.getEffect());
+        blur.setRadius(0);
         mainContent.setEffect(blur);
 
         // Prepare opening animation
@@ -159,116 +128,49 @@ public class PopupManager {
         popupOverlay.setManaged(true);
         popupOverlay.setVisible(true);
 
-        animateOpening();
-    }
-
-    private void animateOpening() {
-        stopAnimation();
-
-        Timeline opening = new Timeline(
-                new KeyFrame(
-                        Duration.millis(OPEN_DURATION),
-
-                        new KeyValue(
-                                popupOverlay.opacityProperty(),
-                                1,
-                                Interpolator.EASE_OUT
-                        ),
-
-                        new KeyValue(
-                                currentPopup.scaleXProperty(),
-                                1,
-                                Interpolator.EASE_OUT
-                        ),
-
-                        new KeyValue(
-                                currentPopup.scaleYProperty(),
-                                1,
-                                Interpolator.EASE_OUT
-                        ),
-
-                        new KeyValue(
-                                blur.radiusProperty(),
-                                BLUR_RADIUS,
-                                Interpolator.EASE_IN
-                        )
-                )
-        );
-
-        animation = opening;
+        animation = popupAnimation(OPEN_DURATION, 1, 1, BLUR_RADIUS, Interpolator.EASE_OUT);
         animation.play();
     }
 
-    public void closePopup() {
+    void closePopup() {
         if (currentPopup == null) {
             return;
         }
 
-        stopAnimation();
+        animation.stop();
 
         if (previousFocus != null) {
             previousFocus.requestFocus();
             previousFocus = null;
         }
 
-        animation = new Timeline(
-                new KeyFrame(
-                        Duration.millis(CLOSE_DURATION),
-
-                        new KeyValue(
-                                popupOverlay.opacityProperty(),
-                                0,
-                                Interpolator.EASE_IN
-                        ),
-
-                        new KeyValue(
-                                currentPopup.scaleXProperty(),
-                                POPUP_SCALE,
-                                Interpolator.EASE_IN
-                        ),
-
-                        new KeyValue(
-                                currentPopup.scaleYProperty(),
-                                POPUP_SCALE,
-                                Interpolator.EASE_IN
-                        ),
-
-                        new KeyValue(
-                                blur.radiusProperty(),
-                                0,
-                                Interpolator.EASE_IN
-                        )
-                )
-        );
-
-        animation.setOnFinished(event -> {
-            popupOverlay.setVisible(false);
-            popupOverlay.setManaged(false);
-
-            currentPopup.getTransforms().remove(windowScale);
-            windowScale.pivotXProperty().unbind();
-            windowScale.pivotYProperty().unbind();
-            windowScale.xProperty().unbind();
-            windowScale.yProperty().unbind();
-
-            popupOverlay.getChildren().remove(currentPopup);
-
-            mainContent.setEffect(previousEffect);
-
-            currentPopup = null;
-            blur = null;
-        });
-
+        animation = popupAnimation(CLOSE_DURATION, 0, POPUP_SCALE, 0, Interpolator.EASE_IN);
+        animation.setOnFinished(event -> hidePopup());
         animation.play();
     }
 
-    private void stopAnimation() {
-        if (animation != null) {
-            animation.stop();
-        }
+    private Timeline popupAnimation(double millis, double opacity, double scale, double radius,
+                                    Interpolator easing) {
+        KeyValue fade = new KeyValue(popupOverlay.opacityProperty(), opacity, easing);
+        KeyValue scaleX = new KeyValue(currentPopup.scaleXProperty(), scale, easing);
+        KeyValue scaleY = new KeyValue(currentPopup.scaleYProperty(), scale, easing);
+        KeyValue blurRadius = new KeyValue(blur.radiusProperty(), radius, Interpolator.EASE_IN);
+        return new Timeline(new KeyFrame(Duration.millis(millis), fade, scaleX, scaleY, blurRadius));
     }
 
-    public boolean isPopupOpen() {
-        return currentPopup != null;
+    private void hidePopup() {
+        popupOverlay.setVisible(false);
+        popupOverlay.setManaged(false);
+
+        currentPopup.getTransforms().remove(windowScale);
+        windowScale.pivotXProperty().unbind();
+        windowScale.pivotYProperty().unbind();
+        windowScale.xProperty().unbind();
+        windowScale.yProperty().unbind();
+        popupOverlay.getChildren().remove(currentPopup);
+        currentPopup = null;
+
+        mainContent.setEffect(blur.getInput());
+        blur.setInput(null);
     }
 }

@@ -9,27 +9,35 @@ import java.util.Set;
 
 public class CardFilter {
 
-    public enum HoloMode { ALL, HOLO_ONLY, EXCLUDE_HOLO }
+    public enum HoloMode {
+        ALL, HOLO_ONLY, EXCLUDE_HOLO
+    }
+
     public enum CategoryMode {
-        ALL("All card categories"), POKEMON("Pokémon"), NON_POKEMON("Non-Pokémon");
+        ALL("All card categories"),
+        POKEMON("Pokémon"),
+        NON_POKEMON("Non-Pokémon");
 
         private final String label;
 
-        CategoryMode(String label) { this.label = label; }
+        CategoryMode(String label) {
+            this.label = label;
+        }
 
-        @Override public String toString() { return label; }
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 
     // Search
-    private String name;
-    private List<EvolutionStage> stages = new ArrayList<>();
-    private Boolean holo;
+    private String search = "";
+    private EvolutionStage stage;
     private HoloMode holoMode = HoloMode.ALL;
     private Integer fromReleaseYear;
     private Integer toReleaseYear;
-    private List<PokemonType> types = new ArrayList<>();
-    private List<String> expansions = new ArrayList<>();
-    private List<String> sets = new ArrayList<>();
+    private List<PokemonType> types = List.of();
+    private String setId;
     private String series;
     private String rarity;
 
@@ -40,7 +48,7 @@ public class CardFilter {
     private Integer maxRetreatCost;
     private Integer minCardNumber;
     private Integer maxCardNumber;
-    private Set<String> collectedCardIds = new HashSet<>();
+    private Set<String> collectedCardIds = Set.of();
     private boolean collectedOnly;
     private CategoryMode categoryMode = CategoryMode.ALL;
 
@@ -60,19 +68,20 @@ public class CardFilter {
 
     public boolean matches(CardDetails card) {
         Category category = card.getCategory();
-        if ((categoryMode == CategoryMode.POKEMON && category != Category.POKEMON)
-                || (categoryMode == CategoryMode.NON_POKEMON && category != Category.TRAINER && category != Category.ENERGY)) {
+        if (categoryMode == CategoryMode.POKEMON && category != Category.POKEMON) {
+            return false;
+        }
+        if (categoryMode == CategoryMode.NON_POKEMON && category != Category.TRAINER && category != Category.ENERGY) {
             return false;
         }
 
         // Search
-        if (name != null && !name.isBlank()) {
-            String query = name.trim().toLowerCase(Locale.ROOT);
-            boolean matchesName = card.getName().toLowerCase(Locale.ROOT).contains(query);
+        if (!search.isEmpty()) {
+            boolean matchesName = card.getName().toLowerCase(Locale.ROOT).contains(search);
             boolean matchesNumber = card.getNumber() != null
-                    && card.getNumber().toLowerCase(Locale.ROOT).contains(query);
+                    && card.getNumber().toLowerCase(Locale.ROOT).contains(search);
 
-            if (!matchesName && !matchesNumber){
+            if (!matchesName && !matchesNumber) {
                 return false;
             }
         }
@@ -81,13 +90,8 @@ public class CardFilter {
             return false;
         }
 
-        if (fromReleaseYear != null || toReleaseYear != null) {
-            Integer releaseYear = card.getReleaseYear();
-            if (releaseYear == null
-                    || (fromReleaseYear != null && releaseYear < fromReleaseYear)
-                    || (toReleaseYear != null && releaseYear > toReleaseYear)) {
-                return false;
-            }
+        if (!inRange(card.getReleaseYear(), fromReleaseYear, toReleaseYear)) {
+            return false;
         }
 
         if (minCardNumber != null || maxCardNumber != null) {
@@ -96,8 +100,7 @@ public class CardFilter {
             }
             try {
                 int cardNumber = Integer.parseInt(card.getNumber().trim());
-                if ((minCardNumber != null && cardNumber < minCardNumber)
-                        || (maxCardNumber != null && cardNumber > maxCardNumber)) {
+                if (!inRange(cardNumber, minCardNumber, maxCardNumber)) {
                     return false;
                 }
             } catch (NumberFormatException exception) {
@@ -105,13 +108,14 @@ public class CardFilter {
             }
         }
 
-        // Evolution stage
-        if (!stages.isEmpty() && !stages.contains(card.getEvolutionStage())) {
+        if (stage != null && stage != card.getEvolutionStage()) {
             return false;
         }
 
-        // Holographic
-        if (holo != null && !card.hasFinish(holo)) {
+        if (holoMode == HoloMode.HOLO_ONLY && !card.hasFinish(true)) {
+            return false;
+        }
+        if (holoMode == HoloMode.EXCLUDE_HOLO && !card.hasFinish(false)) {
             return false;
         }
 
@@ -123,14 +127,7 @@ public class CardFilter {
             return false;
         }
 
-        // Expansions
-        if (!expansions.isEmpty()
-                && !expansions.contains(card.getSetName())) {
-            return false;
-        }
-
-        // Sets
-        if (!sets.isEmpty() && !sets.contains(card.getSetId())) {
+        if (setId != null && !setId.equals(card.getSetId())) {
             return false;
         }
 
@@ -144,97 +141,29 @@ public class CardFilter {
             return false;
         }
 
-        // HP range
-        if (minHP != null || maxHP != null) {
-            Integer hp = card.getHp();
-
-            if (hp == null
-                    || (minHP != null && hp < minHP)
-                    || (maxHP != null && hp > maxHP)) {
-                return false;
-            }
+        if (!inRange(card.getHp(), minHP, maxHP)) {
+            return false;
         }
+        return inRange(card.getRetreatCost(), minRetreatCost, maxRetreatCost);
+    }
 
-        // Retreat cost range
-        if (minRetreatCost != null || maxRetreatCost != null) {
-            Integer retreatCost = card.getRetreatCost();
-
-            if (retreatCost == null
-                    || (minRetreatCost != null && retreatCost < minRetreatCost)
-                    || (maxRetreatCost != null && retreatCost > maxRetreatCost)) {
-                return false;
-            }
+    private static boolean inRange(Integer value, Integer min, Integer max) {
+        if (min == null && max == null) {
+            return true;
         }
-
-        return true;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public List<EvolutionStage> getStages() {
-        return stages;
-    }
-
-    public Boolean getHolo() {
-        return holo;
-    }
-
-    public List<PokemonType> getTypes() {
-        return types;
-    }
-
-    public List<String> getExpansions() {
-        return expansions;
-    }
-
-    public List<String> getSets() {
-        return sets;
-    }
-
-    public String getSeries() {
-        return series;
-    }
-
-    public String getRarity() {
-        return rarity;
-    }
-
-    public Integer getMinHP() {
-        return minHP;
-    }
-
-    public Integer getMaxHP() {
-        return maxHP;
-    }
-
-    public Integer getMinRetreatCost() {
-        return minRetreatCost;
-    }
-
-    public Integer getMaxRetreatCost() {
-        return maxRetreatCost;
+        return value != null && (min == null || value >= min) && (max == null || value <= max);
     }
 
     public void setName(String name) {
-        this.name = name;
+        search = name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
     }
 
-    public void setStages(List<EvolutionStage> stages) {
-        this.stages = stages == null ? new ArrayList<>() : new ArrayList<>(stages);
+    public void setStage(EvolutionStage stage) {
+        this.stage = stage;
     }
-
-    public void setHolo(Boolean holo) {
-        this.holo = holo;
-        this.holoMode = holo == null ? HoloMode.ALL : (holo ? HoloMode.HOLO_ONLY : HoloMode.EXCLUDE_HOLO);
-    }
-
-    public HoloMode getHoloMode() { return holoMode; }
 
     public void setHoloMode(HoloMode holoMode) {
-        this.holoMode = holoMode == null ? HoloMode.ALL : holoMode;
-        this.holo = this.holoMode == HoloMode.ALL ? null : this.holoMode == HoloMode.HOLO_ONLY;
+        this.holoMode = holoMode;
     }
 
     public void setReleaseYearRange(Integer from, Integer to) {
@@ -246,12 +175,8 @@ public class CardFilter {
         this.types = types == null ? new ArrayList<>() : new ArrayList<>(types);
     }
 
-    public void setExpansions(List<String> expansions) {
-        this.expansions = expansions == null ? new ArrayList<>() : new ArrayList<>(expansions);
-    }
-
-    public void setSets(List<String> sets) {
-        this.sets = sets == null ? new ArrayList<>() : new ArrayList<>(sets);
+    public void setSetId(String setId) {
+        this.setId = setId;
     }
 
     public void setSeries(String series) {

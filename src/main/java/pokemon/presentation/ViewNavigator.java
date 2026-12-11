@@ -36,7 +36,7 @@ final class ViewNavigator {
 
     static void collectionSaved() {
         if (statisticsController != null) {
-            statisticsController.reloadImportedCollection();
+            statisticsController.refreshSavedCollection(true);
         }
     }
 
@@ -47,15 +47,15 @@ final class ViewNavigator {
             StatisticsController controller = loader.getController();
             controller.setExpansionAction(expansion -> {
                 showCatalogue();
-                catalogueController.showExpansionWithCollectionProgress(expansion.setId());
+                catalogueController.showCollectionByExpansion(expansion.setId());
             });
             controller.setTypeAction(type -> {
                 showCatalogue();
-                catalogueController.showTypeWithCollectionProgress(type);
+                catalogueController.showCollectionByType(type);
             });
             controller.setNonPokemonAction(() -> {
                 showCatalogue();
-                catalogueController.showNonPokemonWithCollectionProgress();
+                catalogueController.showNonPokemonCollection();
             });
             controller.setCatalogue(catalogue);
             statisticsController = controller;
@@ -66,7 +66,7 @@ final class ViewNavigator {
     }
 
     static void showStatistics() {
-        statisticsController.refreshExpansionsIfChanged();
+        statisticsController.refreshSavedCollection(false);
         stage.getScene().setRoot(statisticsView);
     }
 }

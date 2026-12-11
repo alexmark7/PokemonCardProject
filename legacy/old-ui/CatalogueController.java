@@ -133,7 +133,7 @@ public class CatalogueController {
 
         Expansion expansion = expansionBox.getValue();
         if (expansion != null) {
-            filter.getSets().add(expansion.getId());
+            filter.setSetId(expansion.getId());
         }
 
         results.setPredicate(filter::matches);

@@ -2,23 +2,11 @@ package pokemon.domain.collection;
 
 import pokemon.domain.card.CardDetails;
 
-public class CollectionCardDetails {
+import java.time.LocalDate;
 
-    private final CardDetails card;
-    private final int quantity;
-    private final Condition condition;
-    private final boolean holo;
-
-    public CollectionCardDetails(CardDetails card, int quantity, Condition condition) {
-        this(card, quantity, condition, card.isHolo());
-    }
-
-    public CollectionCardDetails(CardDetails card, int quantity, Condition condition, boolean holo) {
-        this.card = card;
-        this.quantity = quantity;
-        this.condition = condition;
-        this.holo = holo;
-    }
+// One saved group of copies. A missing date means the copies were added before dates were tracked.
+public record CollectionCardDetails(CardDetails card, int quantity, Condition condition,
+                                    boolean holo, LocalDate dateAdded) {
 
     public CardDetails getCard() {
         return card;
@@ -38,6 +26,10 @@ public class CollectionCardDetails {
 
     public boolean isHolo() {
         return holo;
+    }
+
+    public LocalDate getDateAdded() {
+        return dateAdded;
     }
 
 }

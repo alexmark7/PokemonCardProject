@@ -115,6 +115,9 @@ final class HoloSheen extends StackPane {
     }
 
     void setHolo(boolean holo) {
+        if (this.holo == holo) {
+            return;
+        }
         this.holo = holo;
         if (holo && reflection == null) {
             createReflection();
@@ -193,10 +196,10 @@ final class HoloSheen extends StackPane {
         }
         double halfWidth = bounds.getWidth() / 2;
         double halfHeight = bounds.getHeight() / 2;
-        var upperLeft = project(-halfWidth, -halfHeight, bounds);
-        var upperRight = project(halfWidth, -halfHeight, bounds);
-        var lowerRight = project(halfWidth, halfHeight, bounds);
-        var lowerLeft = project(-halfWidth, halfHeight, bounds);
+        Point2D upperLeft = project(-halfWidth, -halfHeight, bounds);
+        Point2D upperRight = project(halfWidth, -halfHeight, bounds);
+        Point2D lowerRight = project(halfWidth, halfHeight, bounds);
+        Point2D lowerLeft = project(-halfWidth, halfHeight, bounds);
         perspective.setUlx(upperLeft.getX());
         perspective.setUly(upperLeft.getY());
         perspective.setUrx(upperRight.getX());

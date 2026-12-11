@@ -1,7 +1,7 @@
 package pokemon.domain.card;
 
-import java.util.ArrayList;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -17,7 +17,7 @@ public class CardCatalogue {
 
     private static final Pattern CARD_NUMBER_PARTS = Pattern.compile("\\d+|\\D+");
 
-    private ArrayList<CardDetails> cards;
+    private final ArrayList<CardDetails> cards;
 
     public CardCatalogue() {
         cards = new ArrayList<>();
@@ -189,7 +189,10 @@ public class CardCatalogue {
     private static int compareCardNumbers(String first, String second) {
         Matcher firstParts = CARD_NUMBER_PARTS.matcher(first);
         Matcher secondParts = CARD_NUMBER_PARTS.matcher(second);
-        while (firstParts.find() && secondParts.find()) {
+        while (firstParts.find()) {
+            if (!secondParts.find()) {
+                return 1;
+            }
             String firstPart = firstParts.group();
             String secondPart = secondParts.group();
             boolean firstNumeric = Character.isDigit(firstPart.charAt(0));
@@ -202,10 +205,14 @@ public class CardCatalogue {
             } else {
                 comparison = firstPart.compareToIgnoreCase(secondPart);
             }
-            if (comparison != 0) return comparison;
+            if (comparison != 0) {
+                return comparison;
+            }
         }
-        int remainingComparison = Boolean.compare(secondParts.hitEnd(), firstParts.hitEnd());
-        return remainingComparison == 0 ? first.compareToIgnoreCase(second) : remainingComparison;
+        if (secondParts.find()) {
+            return -1;
+        }
+        return first.compareToIgnoreCase(second);
     }
 
 }

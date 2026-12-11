@@ -7,7 +7,7 @@ public enum Category {
     TRAINER("Trainer"),
     ENERGY("Energy");
 
-    private String displayName;
+    private final String displayName;
 
     Category(String displayName) {
         this.displayName = displayName;
@@ -20,19 +20,16 @@ public enum Category {
             return null;
         }
 
-        String text = value.trim().toLowerCase();
-
-        switch (text) {
-            case "pokemon":
-            case "pokémon":
-                return POKEMON;
-            case "trainer":
-                return TRAINER;
-            case "energy":
-                return ENERGY;
-            default:
-                return null;
+        String text = value.trim();
+        if (text.equalsIgnoreCase("Pokemon")) {
+            return POKEMON;
         }
+        for (Category category : values()) {
+            if (category.displayName.equalsIgnoreCase(text)) {
+                return category;
+            }
+        }
+        return null;
     }
 
     @Override

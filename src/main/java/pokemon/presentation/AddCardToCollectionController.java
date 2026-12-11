@@ -3,7 +3,10 @@ package pokemon.presentation;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.Image;
@@ -16,6 +19,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
+import javafx.stage.Modality;
+import pokemon.domain.card.CardCatalogue;
 import pokemon.domain.card.CardDetails;
 import pokemon.domain.card.EvolutionStage;
 import pokemon.domain.card.PokemonType;
@@ -26,7 +31,10 @@ import pokemon.persistence.WishlistFile;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -37,8 +45,6 @@ public class AddCardToCollectionController {
     private static final double PREVIEW_RENDER_SCALE = 3;
     private static final double PREVIEW_CORNER_RADIUS = 12;
     private static final double TYPE_SYMBOL_SIZE = 15;
-    private static final List<String> CONDITIONS = List.of(
-            "Mint", "Near Mint", "Excellent", "Good", "Light Played", "Played", "Poor");
 
     @FXML
     private Text cardName;
@@ -86,19 +92,33 @@ public class AddCardToCollectionController {
     private Label holoDraftQuantity;
 
     @FXML
+    private Label totalOwned;
+
+    @FXML
+    private Label normalOwned;
+
+    @FXML
+    private Label holoOwned;
+
+    @FXML
     private VBox conditions;
 
     @FXML
     private Button addButton;
 
     @FXML
+    private Button removeAllButton;
+
+    @FXML
     private Label addStatus;
 
     private List<ConditionRow> conditionRows;
-    private ToggleButton selectedVariant;
     private HoloSheen artwork;
     private PopupManager popupManager;
     private CardDetails card;
+    private CardCatalogue catalogue;
+    private List<CollectionCardDetails> savedEntries = List.of();
+    private boolean collectionReadable;
     private Runnable onSaved = () -> {};
     private Runnable onWishlistChanged = () -> {};
     private Set<String> wishlist = Set.of();
@@ -116,19 +136,24 @@ public class AddCardToCollectionController {
         artwork = new HoloSheen(cardImage, PREVIEW_RENDER_SCALE, true);
         cardImagePane.getChildren().setAll(artwork);
 
-        conditionRows = CONDITIONS.stream().map(this::createConditionRow).toList();
+        conditionRows = new ArrayList<>();
+        for (Condition condition : Condition.values()) {
+            conditionRows.add(createConditionRow(condition));
+        }
+        conditionRows.add(createConditionRow(null));
         normalVariant.managedProperty().bind(normalVariant.visibleProperty());
         holoVariant.managedProperty().bind(holoVariant.visibleProperty());
-        normalVariant.setOnAction(event -> selectVariant(normalVariant));
-        holoVariant.setOnAction(event -> selectVariant(holoVariant));
-        selectVariant(normalVariant);
+        normalVariant.setOnAction(event -> selectFinish(false));
+        holoVariant.setOnAction(event -> selectFinish(true));
+        selectFinish(false);
     }
 
     public void setPopupManager(PopupManager popupManager) {
         this.popupManager = popupManager;
     }
 
-    public void setCard(CardDetails card) {
+    public void setCard(CardCatalogue catalogue, CardDetails card) {
+        this.catalogue = catalogue;
         this.card = card;
         try {
             wishlist = WishlistFile.read();
@@ -154,19 +179,25 @@ public class AddCardToCollectionController {
         addDetail(stats, "", card.getEvolutionStage());
         addDetail(stats, "Retreat ", card.getRetreatCost());
         showDetails(cardStats, stats);
-        var evolution = card.getEvolution();
+        CardDetails.Evolution evolution = card.getEvolution();
         String fromLabel = card.getEvolutionStage() == EvolutionStage.RESTORED ? "Restored from: " : "Evolves from: ";
         showEvolution(cardEvolvesFrom, fromLabel, evolution.from());
         showEvolution(cardEvolvesTo, "Evolves to: ", evolution.to());
 
-        for (ConditionRow row : conditionRows) {
-            row.quantities()[0] = 0;
-            row.quantities()[1] = 0;
+        try {
+            loadQuantities(UserFileReader.readCardEntries(catalogue, card));
+            collectionReadable = true;
+        } catch (IOException exception) {
+            loadQuantities(List.of());
+            collectionReadable = false;
         }
         normalVariant.setVisible(card.hasFinish(false));
         holoVariant.setVisible(card.hasFinish(true));
-        selectVariant(card.isHolo() ? holoVariant : normalVariant);
-        if (wishlistStar.isDisabled()) {
+        selectFinish(card.isHolo());
+        addStatus.setText("");
+        if (!collectionReadable) {
+            addStatus.setText("Could not read data/collection.csv.");
+        } else if (wishlistStar.isDisabled()) {
             addStatus.setText("Could not read your Wishlist.");
         }
 
@@ -186,7 +217,7 @@ public class AddCardToCollectionController {
 
     void showFinish(boolean holo) {
         if (card.hasFinish(holo)) {
-            selectVariant(holo ? holoVariant : normalVariant);
+            selectFinish(holo);
         }
     }
 
@@ -198,7 +229,7 @@ public class AddCardToCollectionController {
     private void toggleWishlist() {
         try {
             wishlist = WishlistFile.setStarred(wishlistKey(), wishlistStar.isSelected());
-            addStatus.setText("");
+            addStatus.setText(collectionReadable ? "" : "Could not read data/collection.csv.");
             onWishlistChanged.run();
         } catch (IOException exception) {
             addStatus.setText("Could not save your Wishlist.");
@@ -207,110 +238,204 @@ public class AddCardToCollectionController {
     }
 
     private String wishlistKey() {
-        return WishlistFile.entry(card.getId(), selectedVariant == holoVariant);
+        return WishlistFile.entry(card.getId(), holoVariant.isSelected());
     }
 
     private void refreshWishlistStar() {
         boolean starred = wishlist.contains(wishlistKey());
         wishlistStar.setSelected(starred);
         wishlistStar.setText(starred ? "★ Wishlist" : "☆ Wishlist");
-        wishlistStar.setAccessibleText((starred ? "Remove " : "Add ") + selectedVariant.getText()
+        String finish = holoVariant.isSelected() ? holoVariant.getText() : normalVariant.getText();
+        wishlistStar.setAccessibleText((starred ? "Remove " : "Add ") + finish
                 + (starred ? " from Wishlist" : " to Wishlist"));
     }
 
-    private ConditionRow createConditionRow(String condition) {
+    private ConditionRow createConditionRow(Condition condition) {
+        String conditionName = condition == null ? "Unspecified" : condition.toString();
         Region dot = new Region();
         dot.getStyleClass().addAll("collection-condition-dot",
-                "condition-" + condition.toLowerCase(Locale.ROOT).replace(' ', '-'));
+                "condition-" + conditionName.toLowerCase(Locale.ROOT).replace(' ', '-'));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button minus = new Button("−");
         minus.getStyleClass().add("collection-stepper");
-        minus.setAccessibleText("Decrease " + condition + " quantity");
+        minus.setAccessibleText("Decrease " + conditionName + " quantity");
         Button plus = new Button("+");
         plus.getStyleClass().add("collection-stepper");
-        plus.setAccessibleText("Increase " + condition + " quantity");
+        plus.setAccessibleText("Increase " + conditionName + " quantity");
         Label quantity = new Label();
         quantity.getStyleClass().add("collection-quantity");
-        Label name = new Label(condition);
+        Label owned = new Label();
+        owned.getStyleClass().add("collection-condition-owned");
+        Label name = new Label(conditionName);
         name.setLabelFor(quantity);
-        ConditionRow row = new ConditionRow(Condition.parse(condition), quantity, minus, plus, new int[2]);
+        HBox layout = new HBox(8, dot, name, spacer, owned, minus, quantity, plus);
+        ConditionRow row = new ConditionRow(condition, layout, owned, quantity, minus, plus, new long[2], new long[2]);
         minus.setOnAction(event -> changeQuantity(row, -1));
         plus.setOnAction(event -> changeQuantity(row, 1));
 
-        HBox layout = new HBox(8, dot, name, spacer, minus, quantity, plus);
         layout.setAlignment(Pos.CENTER_LEFT);
         layout.getStyleClass().add("collection-condition-row");
         conditions.getChildren().add(layout);
         return row;
     }
 
-    private void selectVariant(ToggleButton variant) {
-        selectedVariant = variant;
-        normalVariant.setSelected(variant == normalVariant);
-        holoVariant.setSelected(variant == holoVariant);
+    private void selectFinish(boolean holo) {
+        normalVariant.setSelected(!holo);
+        holoVariant.setSelected(holo);
         if (card != null) {
             String rarity = valueOrBlank(card.getRarity());
-            cardRarity.setText(rarity.isBlank() ? variant.getText() : rarity + " · " + variant.getText());
-            artwork.setHolo(variant == holoVariant);
+            String finish = holo ? holoVariant.getText() : normalVariant.getText();
+            cardRarity.setText(rarity.isBlank() ? finish : rarity + " · " + finish);
+            artwork.setHolo(holo);
             refreshWishlistStar();
         }
         refreshQuantities();
     }
 
     private void changeQuantity(ConditionRow row, int delta) {
-        int variant = selectedVariant == holoVariant ? 1 : 0;
+        int variant = holoVariant.isSelected() ? 1 : 0;
         row.quantities()[variant] += delta;
+        addStatus.setText("");
         refreshQuantities();
     }
 
+    private void loadQuantities(List<CollectionCardDetails> entries) {
+        savedEntries = entries;
+        for (ConditionRow row : conditionRows) {
+            Arrays.fill(row.saved(), 0);
+            for (CollectionCardDetails entry : entries) {
+                if (entry.getCondition() == row.condition()) {
+                    row.saved()[entry.isHolo() ? 1 : 0] += entry.getQuantity();
+                }
+            }
+            System.arraycopy(row.saved(), 0, row.quantities(), 0, row.saved().length);
+        }
+    }
+
     private void refreshQuantities() {
-        int variant = selectedVariant == holoVariant ? 1 : 0;
+        int variant = holoVariant.isSelected() ? 1 : 0;
         long normalTotal = 0;
         long holoTotal = 0;
+        long normalSaved = 0;
+        long holoSaved = 0;
+        boolean changed = false;
+        boolean removing = false;
         for (ConditionRow row : conditionRows) {
-            int count = row.quantities()[variant];
-            row.quantity().setText(Integer.toString(count));
-            row.minus().setDisable(count == 0);
-            row.plus().setDisable(count == Integer.MAX_VALUE);
+            long count = row.quantities()[variant];
+            long saved = row.saved()[variant];
+            boolean showRow = row.condition() != null || saved > 0;
+            row.layout().setVisible(showRow);
+            row.layout().setManaged(showRow);
+            row.quantity().setText(displayCount(count));
+            row.owned().setText(displayCount(saved));
+            String conditionName = row.condition() == null ? "Unspecified" : row.condition().toString();
+            row.owned().setAccessibleText(conditionName + " copies owned: " + row.owned().getText());
+            row.minus().setDisable(!collectionReadable || count == 0);
+            row.plus().setDisable(!collectionReadable || (row.condition() == null && count >= saved));
             normalTotal += row.quantities()[0];
             holoTotal += row.quantities()[1];
+            normalSaved += row.saved()[0];
+            holoSaved += row.saved()[1];
+            if (!Arrays.equals(row.saved(), row.quantities())) {
+                changed = true;
+            }
+            if (row.quantities()[0] < row.saved()[0] || row.quantities()[1] < row.saved()[1]) {
+                removing = true;
+            }
         }
-        normalDraftQuantity.setText(Long.toString(normalTotal));
-        holoDraftQuantity.setText(Long.toString(holoTotal));
-        addButton.setDisable(normalTotal + holoTotal == 0);
-        addStatus.setText("");
+        normalDraftQuantity.setText(displayCount(normalTotal));
+        holoDraftQuantity.setText(displayCount(holoTotal));
+        normalOwned.setText(displayCount(normalSaved));
+        holoOwned.setText(displayCount(holoSaved));
+        totalOwned.setText(displayCount(normalSaved + holoSaved));
+        addButton.setText(removing ? "Update collection" : "Add to collection");
+        addButton.setDisable(!collectionReadable || !changed);
+        removeAllButton.setDisable(!collectionReadable || savedEntries.isEmpty());
+    }
+
+    private String displayCount(long count) {
+        return collectionReadable ? Long.toString(count) : "—";
     }
 
     @FXML
     private void saveDraft() {
-        List<CollectionCardDetails> additions = new ArrayList<>();
+        if (addButton.isDisabled()) {
+            return;
+        }
+        List<CollectionCardDetails> replacements = new ArrayList<>();
+        // Undated legacy copies predate tracked additions.
+        List<CollectionCardDetails> oldestFirst = new ArrayList<>(savedEntries);
+        oldestFirst.sort(Comparator.comparing(CollectionCardDetails::getDateAdded,
+                Comparator.nullsFirst(Comparator.naturalOrder())));
+        LocalDate today = LocalDate.now();
         for (int finish = 0; finish < 2; finish++) {
+            boolean holo = finish == 1;
             for (ConditionRow row : conditionRows) {
-                int quantity = row.quantities()[finish];
-                if (quantity > 0) {
-                    additions.add(new CollectionCardDetails(card, quantity, row.condition(), finish == 1));
+                long remaining = row.quantities()[finish];
+                for (CollectionCardDetails entry : oldestFirst) {
+                    if (remaining == 0) {
+                        break;
+                    }
+                    if (entry.isHolo() == holo && entry.getCondition() == row.condition()) {
+                        int quantity = (int) Math.min(remaining, entry.getQuantity());
+                        replacements.add(new CollectionCardDetails(card, quantity, row.condition(), holo, entry.getDateAdded()));
+                        remaining -= quantity;
+                    }
+                }
+                while (remaining > 0) {
+                    int quantity = (int) Math.min(remaining, Integer.MAX_VALUE);
+                    replacements.add(new CollectionCardDetails(card, quantity, row.condition(), holo, today));
+                    remaining -= quantity;
                 }
             }
         }
-        if (additions.isEmpty()) {
+        if (replacements.isEmpty()) {
+            removeAllCopies();
             return;
         }
-        if (!UserFileReader.addToCSV(additions)) {
+        saveEntries(replacements, "Collection saved.");
+    }
+
+    @FXML
+    private void removeAllCopies() {
+        if (removeAllButton.isDisabled()) {
+            return;
+        }
+        ButtonType remove = new ButtonType("Remove all copies", ButtonBar.ButtonData.OTHER);
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                "All saved finishes and conditions for this card will be removed.", remove, ButtonType.CANCEL);
+        confirmation.setTitle("Remove all copies");
+        confirmation.setHeaderText("Remove every copy of " + card.getName() + "?");
+        if (removeAllButton.getScene() != null && removeAllButton.getScene().getWindow() != null) {
+            confirmation.initOwner(removeAllButton.getScene().getWindow());
+            confirmation.initModality(Modality.WINDOW_MODAL);
+        }
+        ((Button) confirmation.getDialogPane().lookupButton(ButtonType.CANCEL)).setDefaultButton(true);
+        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == remove) {
+            saveEntries(List.of(), "All copies removed.");
+        }
+    }
+
+    private void saveEntries(List<CollectionCardDetails> entries, String success) {
+        try {
+            if (!UserFileReader.replaceCardEntries(catalogue, card, savedEntries, entries)) {
+                addStatus.setText("Save failed. Reopen this card to refresh.");
+                return;
+            }
+        } catch (IOException exception) {
             addStatus.setText("Could not save to data/collection.csv.");
             return;
         }
-        for (ConditionRow row : conditionRows) {
-            row.quantities()[0] = 0;
-            row.quantities()[1] = 0;
-        }
+        loadQuantities(entries);
         refreshQuantities();
-        addStatus.setText("Added to your collection.");
+        addStatus.setText(success);
         onSaved.run();
     }
 
-    private record ConditionRow(Condition condition, Label quantity, Button minus, Button plus, int[] quantities) {}
+    private record ConditionRow(Condition condition, HBox layout, Label owned, Label quantity, Button minus,
+                                Button plus, long[] saved, long[] quantities) {}
 
     // Show one coloured badge for each type printed on the card.
     private void showTypeBadges(List<PokemonType> types) {
@@ -320,8 +445,8 @@ public class AddCardToCollectionController {
         }
         for (PokemonType type : types) {
             String typeName = type.name().toLowerCase(Locale.ROOT);
-            var symbolUrl = FxmlResources.url("css/type-icons/" + typeName + ".jpg");
-            ImageView symbol = new ImageView(symbolUrl.toExternalForm());
+            String symbolUrl = FxmlResources.url("css/type-icons/" + typeName + ".jpg").toExternalForm();
+            ImageView symbol = new ImageView(symbolUrl);
             symbol.setFitWidth(TYPE_SYMBOL_SIZE);
             symbol.setFitHeight(TYPE_SYMBOL_SIZE);
             double radius = TYPE_SYMBOL_SIZE / 2;

@@ -117,6 +117,7 @@
     -fx-border-radius: 7;
     -fx-padding: 3;
 }
+.statistics-view .stats-scroll-frame #otherContent { -fx-padding: 7; }
 .statistics-view .stats-progress { -fx-pref-height: 12; -fx-min-height: 10; -fx-accent: -stats-ink; }
 .statistics-view .stats-progress > .track { -fx-background-color: -stats-track; -fx-background-radius: 4; -fx-background-insets: 0; }
 .statistics-view .stats-progress > .bar { -fx-background-color: -fx-accent; -fx-background-insets: 0; -fx-background-radius: 4; -fx-padding: 4; }

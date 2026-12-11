@@ -492,7 +492,7 @@
 .collection-condition-row {
     -fx-border-color: -collection-divider;
     -fx-border-width: 0 0 1 0;
-    -fx-min-height: 43px;
+    -fx-min-height: 36px;
 }
 .collection-condition-dot {
     -fx-background-radius: 4px;
@@ -508,9 +508,16 @@
 .condition-light-played { -fx-background-color: #b77b22; }
 .condition-played       { -fx-background-color: #bd6b48; }
 .condition-poor         { -fx-background-color: #b45a68; }
+.condition-damaged      { -fx-background-color: #8b4650; }
+.condition-unspecified  { -fx-background-color: -collection-muted; }
+.collection-condition-owned {
+    -fx-alignment: center;
+    -fx-min-width: 56px;
+    -fx-text-fill: -collection-muted;
+}
 .collection-quantity {
     -fx-alignment: center;
-    -fx-min-width: 32px;
+    -fx-min-width: 44px;
 }
 .button.collection-stepper {
     -fx-background-radius: 100, 100, 100;

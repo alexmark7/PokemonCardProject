@@ -12,7 +12,7 @@ public enum Condition {
     POOR("Poor"),
     DAMAGED("Damaged");
 
-    private String displayName;
+    private final String displayName;
 
     Condition(String displayName) {
         this.displayName = displayName;
@@ -25,8 +25,9 @@ public enum Condition {
             return null;
         }
 
+        String text = value.trim();
         for (Condition condition : values()) {
-            if (condition.displayName.equalsIgnoreCase(value.trim())) {
+            if (condition.displayName.equalsIgnoreCase(text)) {
                 return condition;
             }
         }

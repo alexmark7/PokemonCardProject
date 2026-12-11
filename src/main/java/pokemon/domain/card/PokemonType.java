@@ -17,7 +17,7 @@ public enum PokemonType {
     PSYCHIC("Psychic"),
     WATER("Water");
 
-    private String displayName;
+    private final String displayName;
 
     PokemonType(String displayName) {
         this.displayName = displayName;
@@ -30,34 +30,13 @@ public enum PokemonType {
             return null;
         }
 
-        String text = value.trim().toLowerCase();
-
-        switch (text) {
-            case "colorless":
-                return COLORLESS;
-            case "darkness":
-                return DARKNESS;
-            case "dragon":
-                return DRAGON;
-            case "fairy":
-                return FAIRY;
-            case "fighting":
-                return FIGHTING;
-            case "fire":
-                return FIRE;
-            case "grass":
-                return GRASS;
-            case "lightning":
-                return LIGHTNING;
-            case "metal":
-                return METAL;
-            case "psychic":
-                return PSYCHIC;
-            case "water":
-                return WATER;
-            default:
-                return null;
+        String text = value.trim();
+        for (PokemonType type : values()) {
+            if (type.displayName.equalsIgnoreCase(text)) {
+                return type;
+            }
         }
+        return null;
     }
 
     // Splits "Grass|Darkness" into a list of types

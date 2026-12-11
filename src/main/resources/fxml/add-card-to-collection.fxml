@@ -15,7 +15,7 @@
       xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="pokemon.presentation.AddCardToCollectionController">
    <HBox alignment="CENTER_LEFT" styleClass="collection-popup-header">
-      <Label styleClass="collection-popup-title" text="Add Card to Collection" />
+      <Label styleClass="collection-popup-title" text="Card Collection" />
       <Region HBox.hgrow="ALWAYS" />
       <Button accessibleText="Close collection editor" mnemonicParsing="false" onAction="#closePopup"
               styleClass="popup-close-button" text="✕" />
@@ -40,17 +40,17 @@
             <HBox alignment="CENTER_LEFT">
                <Label styleClass="collection-section-title" text="Total copies owned" />
                <Region HBox.hgrow="ALWAYS" />
-               <Label accessibleText="Total quantity unavailable" styleClass="collection-owned-count" text="—" />
+                <Label fx:id="totalOwned" styleClass="collection-owned-count" text="—" />
             </HBox>
-            <HBox alignment="CENTER_LEFT">
+             <HBox alignment="CENTER_LEFT" visible="${normalVariant.visible}" managed="${normalVariant.visible}">
                <Label styleClass="collection-secondary" text="Normal" />
                <Region HBox.hgrow="ALWAYS" />
-               <Label accessibleText="Normal quantity unavailable" styleClass="collection-secondary" text="—" />
+                <Label fx:id="normalOwned" styleClass="collection-secondary" text="—" />
             </HBox>
-            <HBox alignment="CENTER_LEFT">
+             <HBox alignment="CENTER_LEFT" visible="${holoVariant.visible}" managed="${holoVariant.visible}">
                <Label styleClass="collection-secondary" text="Holo" />
                <Region HBox.hgrow="ALWAYS" />
-               <Label accessibleText="Holo quantity unavailable" styleClass="collection-secondary" text="—" />
+                <Label fx:id="holoOwned" styleClass="collection-secondary" text="—" />
             </HBox>
          </VBox>
       </VBox>
@@ -67,7 +67,7 @@
             </HBox>
          </VBox>
          <HBox alignment="CENTER_LEFT" spacing="20.0" styleClass="collection-variant-summary">
-            <Label styleClass="collection-secondary" text="Copies to add" />
+             <Label styleClass="collection-secondary" text="Totals after saving" />
             <Region HBox.hgrow="ALWAYS" />
             <HBox alignment="CENTER_LEFT" spacing="8.0" visible="${normalVariant.visible}"
                   managed="${normalVariant.visible}">
@@ -84,14 +84,18 @@
             <HBox alignment="CENTER_LEFT" styleClass="collection-condition-header">
                <Label styleClass="collection-section-title" text="Condition" />
                <Region HBox.hgrow="ALWAYS" />
-               <Label alignment="CENTER" minWidth="104.0" styleClass="collection-secondary" text="Quantity" />
+                <Label alignment="CENTER" minWidth="56.0" styleClass="collection-secondary" text="Owned" />
+                <Label alignment="CENTER" minWidth="116.0" styleClass="collection-secondary" text="New quantity" />
             </HBox>
          </VBox>
-         <HBox alignment="CENTER_RIGHT" spacing="12.0">
-            <Label fx:id="addStatus" styleClass="collection-secondary" />
+          <HBox alignment="CENTER_LEFT" spacing="12.0">
+             <Button fx:id="removeAllButton" disable="true" mnemonicParsing="false" onAction="#removeAllCopies"
+                     styleClass="collection-add" text="Remove all copies" />
+             <Region HBox.hgrow="ALWAYS" />
             <Button fx:id="addButton" disable="true" mnemonicParsing="false" onAction="#saveDraft"
                     styleClass="collection-add" text="Add to collection" />
-         </HBox>
+          </HBox>
+          <Label fx:id="addStatus" styleClass="collection-secondary" wrapText="true" minHeight="20" />
       </VBox>
    </HBox>
 </VBox>
