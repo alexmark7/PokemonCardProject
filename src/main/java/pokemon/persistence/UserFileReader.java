@@ -5,192 +5,238 @@ import pokemon.domain.card.CardDetails;
 import pokemon.domain.collection.CollectionCardDetails;
 import pokemon.domain.collection.Condition;
 
-import java.io.BufferedReader;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public class UserFileReader {
 
-    // Keep the user's collection next to the card data so both files travel together.
-    private static final Path COLLECTION_FILE = Path.of("data/collection.csv");
-    private static final String COLLECTION_HEADER = "Name;CardNumber;Quantity";
-    private static final String FINISH_HEADER = COLLECTION_HEADER + ";Finish;Condition";
+    private static final Path COLLECTION_FILE =
+            Path.of("data/collection.csv");
 
-    // Writes the collection to a CSV file, one row per entry.
-    public static synchronized boolean exportToCSV(List<CollectionCardDetails> cards) {
-        List<String> lines = new ArrayList<>();
-        boolean extended = cards.stream().anyMatch(entry -> entry.getCondition() != null
-                || entry.isHolo() != entry.getCard().isHolo());
-        lines.add(extended ? FINISH_HEADER : COLLECTION_HEADER);
+    private static final String HEADER =
+            "Name;CardNumber;Quantity;Finish;Condition";
 
-        for (CollectionCardDetails entry : cards) {
-            lines.add(formatEntry(entry, extended));
+    // Export the entire collection
+    public static boolean exportToCSV(List<CollectionCardDetails> cards) {
+        ArrayList<String> lines = new ArrayList<>();
+        lines.add(HEADER);
+
+        for (CollectionCardDetails card : cards) {
+            lines.add(formatEntry(card));
         }
 
-        try {
-            writeCollection(lines);
-            return true;
-        } catch (IOException e) {
-            System.err.println("Could not export collection: " + e.getMessage());
-            return false;
-        }
+        return writeCollection(lines);
     }
 
-    public static synchronized boolean addToCSV(List<CollectionCardDetails> additions) {
+    // Add cards to the existing collection
+    public static boolean addToCSV(List<CollectionCardDetails> additions) {
+        ArrayList<String> lines = new ArrayList<>();
+
         try {
-            List<String> lines;
-            try {
-                lines = new ArrayList<>(Files.readAllLines(COLLECTION_FILE));
-            } catch (java.nio.file.NoSuchFileException e) {
-                lines = new ArrayList<>();
+            if (Files.exists(COLLECTION_FILE)) {
+                lines.addAll(Files.readAllLines(COLLECTION_FILE));
             }
+
             if (lines.isEmpty()) {
-                lines.add(FINISH_HEADER);
-            } else if (COLLECTION_HEADER.equals(lines.getFirst())) {
-                lines.set(0, FINISH_HEADER);
-                for (int i = 1; i < lines.size(); i++) {
-                    if (!lines.get(i).isBlank()) {
-                        lines.set(i, lines.get(i) + ";;");
-                    }
-                }
-            } else if (!FINISH_HEADER.equals(lines.getFirst())) {
+                lines.add(HEADER);
+            } else if (!lines.get(0).equals(HEADER)) {
                 return false;
             }
-            for (CollectionCardDetails entry : additions) {
-                lines.add(formatEntry(entry, true));
+
+            for (CollectionCardDetails card : additions) {
+                lines.add(formatEntry(card));
             }
-            writeCollection(lines);
-            return true;
+
+            return writeCollection(lines);
+
         } catch (IOException e) {
-            System.err.println("Could not add to collection: " + e.getMessage());
+            System.err.println(e.getMessage());
             return false;
         }
     }
 
-    private static String formatEntry(CollectionCardDetails entry, boolean extended) {
-        String row = entry.getCard().getName() + ";" + entry.getCardId() + ";" + entry.getQuantity();
-        if (!extended) {
-            return row;
+    // Convert a card into a CSV line
+    private static String formatEntry(CollectionCardDetails card) {
+        String finish = "normal";
+        String condition = "";
+
+        if (card.isHolo()) {
+            finish = "holo";
         }
-        String condition = entry.getCondition() == null ? "" : entry.getCondition().toString();
-        return row + ";" + (entry.isHolo() ? "holo" : "normal") + ";" + condition;
+
+        if (card.getCondition() != null) {
+            condition = card.getCondition().toString();
+        }
+
+        return card.getCard().getName() + ";"
+                + card.getCardId() + ";"
+                + card.getQuantity() + ";"
+                + finish + ";"
+                + condition;
     }
 
-    private static void writeCollection(List<String> lines) throws IOException {
-        Path temporary = Files.createTempFile(COLLECTION_FILE.getParent(), "collection-", ".tmp");
+    // Write lines to the collection file
+    private static boolean writeCollection(List<String> lines) {
         try {
-            Files.write(temporary, lines);
-            Files.move(temporary, COLLECTION_FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(temporary);
+            Files.createDirectories(COLLECTION_FILE.getParent());
+
+            try (FileWriter writer = new FileWriter(
+                    COLLECTION_FILE.toFile(), StandardCharsets.UTF_8)) {
+
+                for (String line : lines) {
+                    writer.write(line + "\n");
+                }
+            }
+
+            return true;
+
+        } catch (IOException e) {
+            System.err.println(e.getMessage());
+            return false;
         }
     }
 
-    // Reads the CSV file and matches each row to a card in the catalogue.
-    public static ArrayList<CollectionCardDetails> importFromCSV(CardCatalogue catalogue) {
-        return importFromCSV(catalogue, false);
+    // Import all valid cards
+    public static ArrayList<CollectionCardDetails> importFromCSV(
+            CardCatalogue catalogue) {
+        return readCollection(catalogue, false);
     }
 
-    public static ArrayList<CollectionCardDetails> importCompleteCollection(CardCatalogue catalogue) {
-        return importFromCSV(catalogue, true);
+    // Only import if the entire collection is valid
+    public static ArrayList<CollectionCardDetails> importCompleteCollection(
+            CardCatalogue catalogue) {
+        return readCollection(catalogue, true);
     }
 
-    // A malformed file should not hide cards from the catalogue.
-    public static Set<String> readCollectedCardIds(CardCatalogue catalogue) {
-        return importFromCSV(catalogue, true).stream()
-                .map(CollectionCardDetails::getCardId)
-                .collect(Collectors.toSet());
-    }
+    // Read the collection file
+    private static ArrayList<CollectionCardDetails> readCollection(
+            CardCatalogue catalogue, boolean rejectMalformed) {
 
-    private static ArrayList<CollectionCardDetails> importFromCSV(CardCatalogue catalogue, boolean rejectMalformed) {
         ArrayList<CollectionCardDetails> cards = new ArrayList<>();
-        List<CardDetails> catalogueCards = catalogue.getCards();
 
-        try (BufferedReader reader = Files.newBufferedReader(COLLECTION_FILE)) {
-            String header = reader.readLine();
-            boolean extended = FINISH_HEADER.equals(header);
-            if (rejectMalformed && !extended && !COLLECTION_HEADER.equals(header)) {
+        try {
+            if (!Files.exists(COLLECTION_FILE)) {
                 return cards;
             }
-            int rowNumber = 1;
-            String line;
 
-            while ((line = reader.readLine()) != null) {
-                rowNumber++;
+            List<String> lines = Files.readAllLines(COLLECTION_FILE);
+
+            if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
+                return cards;
+            }
+
+            for (int i = 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+
                 if (line.isBlank()) {
                     continue;
                 }
 
-                String[] fields = line.split(";", -1);
-                if (fields.length != (extended ? 5 : 3) || fields[0].isBlank() || fields[1].isBlank()) {
-                    System.err.println("Invalid collection fields at row " + rowNumber);
-                    if (rejectMalformed) {
-                        return new ArrayList<>();
-                    }
-                    continue;
-                }
+                CollectionCardDetails card = parseEntry(line, catalogue);
 
-                int quantity;
-                try {
-                    quantity = Integer.parseInt(fields[2].trim());
-                } catch (NumberFormatException e) {
-                    System.err.println("Invalid quantity at row " + rowNumber);
-                    if (rejectMalformed) {
-                        return new ArrayList<>();
-                    }
-                    continue;
-                }
-                if (quantity <= 0) {
-                    System.err.println("Quantity must be positive at row " + rowNumber);
-                    if (rejectMalformed) {
-                        return new ArrayList<>();
-                    }
-                    continue;
-                }
+                if (card != null) {
+                    cards.add(card);
+                } else {
+                    System.err.println("Invalid card at row " + (i + 1));
 
-                String name = fields[0].trim();
-                String cardNumber = fields[1].trim();
-                List<CardDetails> matches = catalogueCards.stream()
-                        .filter(card -> name.equalsIgnoreCase(card.getName()))
-                        .filter(card -> cardNumber.equalsIgnoreCase(card.getNumber())
-                                || cardNumber.equalsIgnoreCase(card.getId()))
-                        .limit(2)
-                        .toList();
-
-                if (matches.size() != 1) {
-                    System.err.println("Expected one matching card at row " + rowNumber
-                            + ". Use the catalogue ID if the card number is ambiguous.");
                     if (rejectMalformed) {
                         return new ArrayList<>();
                     }
-                    continue;
                 }
-
-                CardDetails card = matches.getFirst();
-                String finish = extended ? fields[3].trim() : "";
-                boolean holo = finish.isEmpty() ? card.isHolo() : finish.equalsIgnoreCase("holo");
-                Condition condition = extended ? Condition.parse(fields[4]) : null;
-                if ((!finish.isEmpty() && !holo && !finish.equalsIgnoreCase("normal"))
-                        || !card.hasFinish(holo) || (extended && !fields[4].isBlank() && condition == null)) {
-                    System.err.println("Invalid finish or condition at row " + rowNumber);
-                    if (rejectMalformed) {
-                        return new ArrayList<>();
-                    }
-                    continue;
-                }
-                cards.add(new CollectionCardDetails(card, quantity, condition, holo));
             }
+
         } catch (IOException e) {
-            System.err.println("Could not import collection: " + e.getMessage());
+            System.err.println(e.getMessage());
             cards.clear();
         }
 
         return cards;
+    }
+
+    // Convert a CSV line into a collection card
+    private static CollectionCardDetails parseEntry(
+            String line, CardCatalogue catalogue) {
+
+        String[] fields = line.split(";", -1);
+
+        if (fields.length != 5) {
+            return null;
+        }
+
+        String name = fields[0].trim();
+        String cardId = fields[1].trim();
+        String finish = fields[3].trim();
+
+        int quantity;
+
+        try {
+            quantity = Integer.parseInt(fields[2].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+
+        if (quantity <= 0) {
+            return null;
+        }
+
+        CardDetails card = findCard(catalogue, name, cardId);
+
+        if (card == null) {
+            return null;
+        }
+
+        boolean holo;
+
+        if (finish.equalsIgnoreCase("holo")) {
+            holo = true;
+        } else if (finish.equalsIgnoreCase("normal")) {
+            holo = false;
+        } else {
+            return null;
+        }
+
+        if (!card.hasFinish(holo)) {
+            return null;
+        }
+
+        Condition condition = Condition.parse(fields[4]);
+
+        if (!fields[4].isBlank() && condition == null) {
+            return null;
+        }
+
+        return new CollectionCardDetails(card, quantity, condition, holo);
+    }
+
+    // Find a card using its unique catalogue ID
+    private static CardDetails findCard(
+            CardCatalogue catalogue, String name, String cardId) {
+
+        for (CardDetails card : catalogue.getCards()) {
+            if (card.getName().equalsIgnoreCase(name)
+                    && card.getId().equalsIgnoreCase(cardId)) {
+                return card;
+            }
+        }
+
+        return null;
+    }
+
+    // Return the unique IDs of all collected cards
+    public static Set<String> readCollectedCardIds(CardCatalogue catalogue) {
+        Set<String> cardIds = new HashSet<>();
+
+        for (CollectionCardDetails card : importCompleteCollection(catalogue)) {
+            cardIds.add(card.getCardId());
+        }
+
+        return cardIds;
     }
 }
