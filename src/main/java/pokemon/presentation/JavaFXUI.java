@@ -18,7 +18,7 @@ import java.nio.file.Path;
 
 public class JavaFXUI extends Application {
 
-    private static final double UI_SCALE = 1;
+    private static final double UI_SCALE = 0.9;
 
     private CardCatalogue catalogue;
 

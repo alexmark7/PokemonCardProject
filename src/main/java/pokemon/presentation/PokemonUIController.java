@@ -67,6 +67,7 @@ public class PokemonUIController {
     private static final double CARD_WIDTH = 290;
     private static final double CARD_HEIGHT = 406;
     private static final double CARD_CORNER_RADIUS = 12;
+    private static final double THUMBNAIL_RENDER_SCALE = 2;
     private static final double MIN_TYPE_ICON_SIZE = 46;
 
     // These are the parts of the screen that JavaFX loads from main-view.fxml.
@@ -873,11 +874,11 @@ public class PokemonUIController {
         Rectangle roundedClip = new Rectangle();
         roundedClip.widthProperty().bind(thumbnail.layoutBoundsProperty().map(Bounds::getWidth));
         roundedClip.heightProperty().bind(thumbnail.layoutBoundsProperty().map(Bounds::getHeight));
-        // The arc dimensions are diameters, so use twice the corner radius.
-        roundedClip.setArcWidth(CARD_CORNER_RADIUS * 2);
-        roundedClip.setArcHeight(CARD_CORNER_RADIUS * 2);
+        double arc = 2 * CARD_CORNER_RADIUS * THUMBNAIL_RENDER_SCALE;
+        roundedClip.setArcWidth(arc);
+        roundedClip.setArcHeight(arc);
         thumbnail.setClip(roundedClip);
-        HoloSheen artwork = new HoloSheen(thumbnail);
+        HoloSheen artwork = new HoloSheen(thumbnail, THUMBNAIL_RENDER_SCALE, false);
         artwork.getStyleClass().add("card-thumbnail");
         return artwork;
     }
@@ -911,7 +912,8 @@ public class PokemonUIController {
             return null;
         }
         try {
-            return new Image(Path.of(path).toUri().toString(), CARD_WIDTH * 2, CARD_HEIGHT * 2, true, true, false);
+            return new Image(Path.of(path).toUri().toString(), CARD_WIDTH * THUMBNAIL_RENDER_SCALE,
+                    CARD_HEIGHT * THUMBNAIL_RENDER_SCALE, true, true, false);
         } catch (InvalidPathException exception) {
             return null;
         }
