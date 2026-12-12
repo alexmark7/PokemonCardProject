@@ -624,6 +624,11 @@ public class PokemonUIController {
         cardFilter.setCollectedCardIds(collectionByCardId.keySet());
     }
 
+    void refreshCollectionAfterImport() {
+        reloadCollection();
+        refreshFilters(false);
+    }
+
     private void reloadWishlist() {
         try {
             wishlist = WishlistFile.read();

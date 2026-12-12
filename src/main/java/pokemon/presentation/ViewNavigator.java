@@ -43,7 +43,7 @@ final class ViewNavigator {
 
     static void collectionSaved() {
         if (statisticsController != null) {
-            statisticsController.refreshSavedCollection(true);
+            statisticsController.refreshSavedCollection();
         }
     }
 
@@ -64,6 +64,7 @@ final class ViewNavigator {
                 showCatalogue();
                 catalogueController.showNonPokemonCollection();
             });
+            controller.setCollectionChangedAction(catalogueController::refreshCollectionAfterImport);
             controller.setCatalogue(catalogue);
             statisticsController = controller;
             statisticsView = root;
@@ -73,7 +74,7 @@ final class ViewNavigator {
     }
 
     static void showStatistics() {
-        statisticsController.refreshSavedCollection(false);
+        statisticsController.refreshSavedCollection();
         showView.accept(statisticsView);
     }
 }

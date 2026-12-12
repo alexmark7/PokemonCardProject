@@ -13,6 +13,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import pokemon.domain.card.CardCatalogue;
 import pokemon.domain.card.PokemonType;
 import pokemon.domain.collection.CollectionCardDetails;
@@ -20,6 +22,7 @@ import pokemon.domain.statistics.StatisticsData;
 import pokemon.domain.statistics.StatisticsData.*;
 import pokemon.persistence.UserFileReader;
 
+import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -56,11 +59,10 @@ public class StatisticsController {
     private StatisticsData data = StatisticsData.empty();
     private CardCatalogue catalogue;
     private List<CollectionCardDetails> savedRows;
-    // Null means no complete Import; an empty list is a valid Import with no copies yet.
-    private List<CollectionCardDetails> importedRows;
     private Consumer<ExpansionProgress> expansionAction;
     private Consumer<PokemonType> typeAction;
     private Runnable nonPokemonAction;
+    private Runnable collectionChanged;
     private static final String ALL_SERIES = "All series";
     private static final String COMPLETION = "Highest completion";
     private static final String MISSING = "Fewest missing";
@@ -123,22 +125,16 @@ public class StatisticsController {
     void setCatalogue(CardCatalogue catalogue) {
         this.catalogue = catalogue;
         savedRows = null;
-        refreshSavedCollection(false);
+        refreshSavedCollection();
     }
 
-    void refreshSavedCollection(boolean afterSave) {
+    void refreshSavedCollection() {
         try {
             List<CollectionCardDetails> rows = UserFileReader.readCollection(catalogue);
             updateSavedRows(rows);
-            if (afterSave && importedRows != null) {
-                importedRows = rows;
-            }
             show(collectionStatus, false);
         } catch (IOException exception) {
             updateSavedRows(List.of());
-            if (afterSave) {
-                importedRows = null;
-            }
             showCollectionStatus("Could not read the collection: " + exception.getMessage());
         }
     }
@@ -156,34 +152,69 @@ public class StatisticsController {
             showCollectionStatus("The card catalogue is not loaded.");
             return;
         }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Import collection");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+        File selected = chooser.showOpenDialog(window());
+        if (selected == null) {
+            return;
+        }
         try {
-            importedRows = UserFileReader.readCollection(catalogue);
-            updateSavedRows(importedRows);
+            List<CollectionCardDetails> imported = UserFileReader.readImport(catalogue, selected.toPath());
+            if (UserFileReader.collectionExists()) {
+                ButtonType merge = new ButtonType("Merge Entries");
+                ButtonType replace = new ButtonType("Replace Current File");
+                ButtonType cancel = new ButtonType("Cancel Import", ButtonBar.ButtonData.CANCEL_CLOSE);
+                Alert choice = new Alert(Alert.AlertType.CONFIRMATION,
+                        "A collection file already exists. What would you like to do?",
+                        merge, replace, cancel);
+                choice.setTitle("Import collection");
+                choice.setHeaderText("Collection file already exists");
+                choice.initOwner(window());
+                ButtonType selectedAction = choice.showAndWait().orElse(cancel);
+                if (selectedAction == cancel) {
+                    return;
+                }
+                if (selectedAction == merge) {
+                    List<CollectionCardDetails> current = UserFileReader.readCollection(catalogue);
+                    imported = UserFileReader.mergeCollections(current, imported);
+                }
+            }
+            UserFileReader.replaceCollection(imported);
+            updateSavedRows(UserFileReader.readCollection(catalogue));
+            if (collectionChanged != null) {
+                collectionChanged.run();
+            }
             showCollectionStatus("Imported " + number(data.totalCards()) + " copies.");
         } catch (IOException exception) {
-            importedRows = null;
-            updateSavedRows(List.of());
             showCollectionStatus("Could not import the collection: " + exception.getMessage());
         }
     }
 
     @FXML
     private void exportCollection() {
-        if (importedRows == null) {
-            showCollectionStatus("Import the collection before exporting.");
+        if (!UserFileReader.collectionExists()) {
+            showCollectionStatus("There is no collection to export.");
             return;
         }
-        if (importedRows.isEmpty()) {
-            showCollectionStatus("There are no copies to export.");
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export collection");
+        chooser.setInitialFileName("collection.csv");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+        File selected = chooser.showSaveDialog(window());
+        if (selected == null) {
             return;
         }
         try {
-            UserFileReader.exportToCSV(catalogue, importedRows);
-            updateSavedRows(importedRows);
-            showCollectionStatus("Exported " + number(data.totalCards()) + " copies to data/collection.csv.");
+            UserFileReader.copyCollectionTo(selected.toPath());
+            showCollectionStatus("Exported collection to " + selected.getName() + ".");
         } catch (IOException exception) {
             showCollectionStatus("Could not export the collection: " + exception.getMessage());
         }
+    }
+
+    private Window window() {
+        return collectionStatus.getScene().getWindow();
     }
 
     private void showCollectionStatus(String message) {
@@ -201,6 +232,10 @@ public class StatisticsController {
 
     void setNonPokemonAction(Runnable action) {
         nonPokemonAction = action;
+    }
+
+    void setCollectionChangedAction(Runnable action) {
+        collectionChanged = action;
     }
     // Return to the existing main catalogue view.
     @FXML

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 public class UserFileReader {
@@ -31,6 +32,18 @@ public class UserFileReader {
         return new ArrayList<>(readRows(readLines(), catalogue, null).values());
     }
 
+    public static List<CollectionCardDetails> readImport(CardCatalogue catalogue, Path file)
+            throws IOException {
+        if (collectionExists() && Files.isSameFile(file, COLLECTION_FILE)) {
+            throw new IOException("Select a CSV other than the current collection file.");
+        }
+        List<String> lines = Files.readAllLines(file);
+        if (lines.isEmpty()) {
+            throw new IOException("The selected CSV has no collection header.");
+        }
+        return new ArrayList<>(readRows(lines, catalogue, null).values());
+    }
+
     public static List<CollectionCardDetails> readCardEntries(CardCatalogue catalogue, CardDetails card)
             throws IOException {
         return new ArrayList<>(readRows(readLines(), catalogue, card).values());
@@ -42,23 +55,45 @@ public class UserFileReader {
             throw new IOException("The saved collection changed. Import it again before exporting.");
         }
 
-        String header = LEGACY_HEADER;
-        for (CollectionCardDetails card : cards) {
-            if (card.getDateAdded() != null) {
-                header = HEADER;
-                break;
-            }
-            if (card.getCondition() != null || card.isHolo() != card.getCard().isHolo()) {
-                header = FINISH_HEADER;
-            }
-        }
+        replaceCollection(cards);
+    }
 
-        List<String> lines = new ArrayList<>();
-        lines.add(header);
-        for (CollectionCardDetails card : cards) {
-            lines.add(formatEntry(card, header));
+    public static void replaceCollection(List<CollectionCardDetails> cards) throws IOException {
+        writeCollection(formatRows(cards));
+    }
+
+    public static List<CollectionCardDetails> mergeCollections(List<CollectionCardDetails> current,
+                                                                List<CollectionCardDetails> imported)
+            throws IOException {
+        List<CollectionCardDetails> merged = new ArrayList<>();
+        List<CollectionCardDetails> allRows = new ArrayList<>(current);
+        allRows.addAll(imported);
+        for (CollectionCardDetails incoming : allRows) {
+            int matching = findMatchingEntry(merged, incoming);
+            if (matching < 0) {
+                merged.add(incoming);
+                continue;
+            }
+            CollectionCardDetails existing = merged.get(matching);
+            long quantity = (long) existing.getQuantity() + incoming.getQuantity();
+            if (quantity > Integer.MAX_VALUE) {
+                throw new IOException("The merged quantity is too large for " + existing.getCard().getName() + ".");
+            }
+            merged.set(matching, new CollectionCardDetails(existing.getCard(), (int) quantity,
+                    existing.getCondition(), existing.isHolo(), existing.getDateAdded()));
         }
-        writeCollection(lines);
+        return merged;
+    }
+
+    public static void copyCollectionTo(Path file) throws IOException {
+        if (Files.exists(file) && Files.isSameFile(file, COLLECTION_FILE)) {
+            throw new IOException("Choose a destination other than the current collection file.");
+        }
+        Files.copy(COLLECTION_FILE, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    public static boolean collectionExists() {
+        return Files.exists(COLLECTION_FILE);
     }
 
     public static boolean replaceCardEntries(CardCatalogue catalogue, CardDetails card,
@@ -95,6 +130,39 @@ public class UserFileReader {
         return true;
     }
 
+    private static List<String> formatRows(List<CollectionCardDetails> cards) {
+        String header = LEGACY_HEADER;
+        for (CollectionCardDetails card : cards) {
+            if (card.getDateAdded() != null) {
+                header = HEADER;
+                break;
+            }
+            if (card.getCondition() != null || card.isHolo() != card.getCard().isHolo()) {
+                header = FINISH_HEADER;
+            }
+        }
+
+        List<String> lines = new ArrayList<>();
+        lines.add(header);
+        for (CollectionCardDetails card : cards) {
+            lines.add(formatEntry(card, header));
+        }
+        return lines;
+    }
+
+    private static int findMatchingEntry(List<CollectionCardDetails> entries, CollectionCardDetails target) {
+        for (int index = 0; index < entries.size(); index++) {
+            CollectionCardDetails entry = entries.get(index);
+            if (entry.getCardId().equals(target.getCardId())
+                    && entry.getCondition() == target.getCondition()
+                    && entry.isHolo() == target.isHolo()
+                    && Objects.equals(entry.getDateAdded(), target.getDateAdded())) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
     private static List<String> readLines() throws IOException {
         try {
             return Files.readAllLines(COLLECTION_FILE);
@@ -127,7 +195,7 @@ public class UserFileReader {
             List<CardDetails> candidates = cardsByName.getOrDefault(fields[0].trim(), List.of());
             CollectionCardDetails entry = parseEntry(fields, candidates);
             if (entry == null) {
-                throw new IOException("Invalid card at row " + (i + 1) + " in data/collection.csv.");
+                throw new IOException("Invalid collection entry at row " + (i + 1) + ".");
             }
             if (selected == null || selected.getId().equals(entry.getCardId())) {
                 rows.put(i, entry);
