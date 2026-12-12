@@ -55,6 +55,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -174,7 +175,7 @@ public class PokemonUIController {
     private List<CardDetails> gridCards = List.of();
     private List<CardDetails> allCards = List.of();
     private CardCatalogue catalogue;
-    private Set<String> collectedCardIds = Set.of();
+    private Map<String, List<CollectionCardDetails>> collectionByCardId = Map.of();
     private Set<String> collectedFinishes = Set.of();
     private Set<String> wishlist = Set.of();
     private static final String CATALOGUE_ORDER = "Catalogue order";
@@ -245,7 +246,7 @@ public class PokemonUIController {
         retreatCostFilter.valueProperty().addListener(filterChanged);
         allCardsRadio.getToggleGroup().selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> {
             if (newToggle == highlightCollectedRadio && !updatingFilters) {
-                reloadCollectedCardIds();
+                reloadCollection();
             }
             if (!collectionButton.isSelected()) {
                 refreshFilters();
@@ -261,7 +262,7 @@ public class PokemonUIController {
                 allCardsRadio.setSelected(true);
             }
             if (!updatingFilters && (newToggle == collectionButton || highlightCollectedRadio.isSelected())) {
-                reloadCollectedCardIds();
+                reloadCollection();
             }
             refreshFilters();
         });
@@ -271,7 +272,7 @@ public class PokemonUIController {
                     reloadWishlist();
                 }
                 if (collectionButton.isSelected() || highlightCollectedRadio.isSelected()) {
-                    reloadCollectedCardIds();
+                    reloadCollection();
                 }
                 if (wishlistButton.isSelected() || collectionButton.isSelected() || highlightCollectedRadio.isSelected()) {
                     refreshFilters(false);
@@ -462,7 +463,7 @@ public class PokemonUIController {
                 refreshFilters(false);
             });
             controller.setOnSaved(() -> {
-                reloadCollectedCardIds();
+                reloadCollection();
                 refreshFilters(false);
                 ViewNavigator.collectionSaved();
             });
@@ -479,7 +480,7 @@ public class PokemonUIController {
     }
 
     void showCollectionByExpansion(String setId) {
-        reloadCollectedCardIds();
+        reloadCollection();
         updateFiltersTogether(() -> {
             resetFilterControls();
             for (Expansion expansion : expansionFilter.getItems()) {
@@ -493,7 +494,7 @@ public class PokemonUIController {
     }
 
     void showCollectionByType(PokemonType type) {
-        reloadCollectedCardIds();
+        reloadCollection();
         updateFiltersTogether(() -> {
             resetFilterControls();
             categoryFilter.setValue(CategoryMode.POKEMON);
@@ -505,7 +506,7 @@ public class PokemonUIController {
     }
 
     void showNonPokemonCollection() {
-        reloadCollectedCardIds();
+        reloadCollection();
         updateFiltersTogether(() -> {
             resetFilterControls();
             categoryFilter.setValue(CategoryMode.NON_POKEMON);
@@ -589,7 +590,7 @@ public class PokemonUIController {
     void setCatalogue(CardCatalogue catalogue) {
         this.catalogue = catalogue;
         allCards = CardCatalogue.sortCards(catalogue.getCards(), "releaseYear", true);
-        reloadCollectedCardIds();
+        reloadCollection();
         displayedStartIndex = -1;
         // Thumbnails follow catalogue order, so discard them when changing the card list.
         cardThumbnails.clear();
@@ -598,16 +599,16 @@ public class PokemonUIController {
         updateFiltersTogether(() -> populateFilters(catalogue));
     }
 
-    private void reloadCollectedCardIds() {
+    private void reloadCollection() {
         if (catalogue == null) {
             return;
         }
-        Set<String> ownedIds = new HashSet<>();
+        Map<String, List<CollectionCardDetails>> entriesByCardId = new HashMap<>();
         Set<String> ownedFinishes = new HashSet<>();
         Map<Condition, Set<String>> idsByCondition = new EnumMap<>(Condition.class);
         try {
             for (CollectionCardDetails entry : UserFileReader.readCollection(catalogue)) {
-                ownedIds.add(entry.getCardId());
+                entriesByCardId.computeIfAbsent(entry.getCardId(), id -> new ArrayList<>()).add(entry);
                 ownedFinishes.add(WishlistFile.entry(entry.getCardId(), entry.isHolo()));
                 if (entry.getCondition() != null) {
                     idsByCondition.computeIfAbsent(entry.getCondition(), condition -> new HashSet<>())
@@ -617,10 +618,10 @@ public class PokemonUIController {
         } catch (IOException exception) {
             System.err.println("Could not read the collection: " + exception.getMessage());
         }
-        collectedCardIds = ownedIds;
+        collectionByCardId = entriesByCardId;
         collectedFinishes = ownedFinishes;
         collectedIdsByCondition = idsByCondition;
-        cardFilter.setCollectedCardIds(collectedCardIds);
+        cardFilter.setCollectedCardIds(collectionByCardId.keySet());
     }
 
     private void reloadWishlist() {
@@ -813,11 +814,12 @@ public class PokemonUIController {
             boolean holo = displayHolo(card);
             boolean owned = wishlistButton.isSelected()
                     ? collectedFinishes.contains(WishlistFile.entry(card.getId(), holo))
-                    : collectedCardIds.contains(card.getId());
+                    : collectionByCardId.containsKey(card.getId());
             boolean gray = highlightCollectedRadio.isSelected() && !owned;
             thumbnail.setHolo(holo);
             thumbnail.setEffect(gray ? missingCardColor : null);
             thumbnail.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
+            updateCollectionBadge(thumbnail, card);
         }
 
         // Remove empty columns, then round up to include a partly filled last row.
@@ -846,6 +848,59 @@ public class PokemonUIController {
             GridPane.setRowIndex(thumbnail, row);
         }
         cardGrid.getChildren().setAll(cardThumbnails.subList(0, cardCount));
+    }
+
+    private void updateCollectionBadge(HoloSheen thumbnail, CardDetails card) {
+        if (!collectionButton.isSelected()) {
+            thumbnail.setCollectionCount(0, List.of(), null);
+            return;
+        }
+
+        Map<Condition, Long> countsByCondition = new EnumMap<>(Condition.class);
+        long total = 0;
+        long unspecified = 0;
+        for (CollectionCardDetails entry : collectionByCardId.getOrDefault(card.getId(), List.of())) {
+            long quantity = entry.getQuantity();
+            total += quantity;
+            if (entry.getCondition() == null) {
+                unspecified += quantity;
+            } else {
+                countsByCondition.merge(entry.getCondition(), quantity, Long::sum);
+            }
+        }
+
+        List<String> details = new ArrayList<>();
+        details.add(total + (total == 1 ? " copy owned" : " copies owned"));
+        List<Label> conditionTags = new ArrayList<>();
+        for (Map.Entry<Condition, Long> count : countsByCondition.entrySet()) {
+            details.add(count.getKey() + ": " + count.getValue());
+            conditionTags.add(conditionTag(shortCondition(count.getKey()), count.getValue(), count.getKey().toString()));
+        }
+        if (unspecified > 0) {
+            details.add("Unspecified: " + unspecified);
+            conditionTags.add(conditionTag("?", unspecified, "Unspecified"));
+        }
+        thumbnail.setCollectionCount(total, conditionTags, String.join("\n", details));
+    }
+
+    private String shortCondition(Condition condition) {
+        return switch (condition) {
+            case MINT -> "MT";
+            case NEAR_MINT -> "NM";
+            case EXCELLENT -> "EX";
+            case GOOD -> "GD";
+            case LIGHT_PLAYED -> "LP";
+            case PLAYED -> "PD";
+            case POOR -> "PR";
+            case DAMAGED -> "DD";
+        };
+    }
+
+    private Label conditionTag(String label, long quantity, String conditionName) {
+        Label tag = new Label(label + "\n×" + quantity);
+        tag.getStyleClass().addAll("collection-condition-tag",
+                "condition-" + conditionName.toLowerCase(Locale.ROOT).replace(' ', '-'));
+        return tag;
     }
 
     // Center each card in an equal-sized grid slot.
