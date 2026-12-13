@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 public class UserFileReader {
@@ -31,39 +32,72 @@ public class UserFileReader {
         return new ArrayList<>(readRows(readLines(), catalogue, null).values());
     }
 
+    public static List<CollectionCardDetails> readImport(CardCatalogue catalogue, Path file)
+            throws IOException {
+        if (collectionExists() && Files.isSameFile(file, COLLECTION_FILE)) {
+            throw new IOException("Select a CSV other than the current collection file.");
+        }
+        List<String> lines = Files.readAllLines(file);
+        if (lines.isEmpty()) {
+            throw new IOException("The selected CSV has no collection header.");
+        }
+        List<CollectionCardDetails> rows = new ArrayList<>(readRows(lines, catalogue, null).values());
+        if (rows.isEmpty()) {
+            throw new IOException("The selected file contains no cards.");
+        }
+        return rows;
+    }
+
     public static List<CollectionCardDetails> readCardEntries(CardCatalogue catalogue, CardDetails card)
             throws IOException {
         return new ArrayList<>(readRows(readLines(), catalogue, card).values());
     }
 
-    public static List<CollectionCardDetails> importCollection(CardCatalogue catalogue, Path file) throws IOException {
-        List<String> lines = Files.readAllLines(file);
-        List<CollectionCardDetails> rows = new ArrayList<>(readRows(lines, catalogue, null).values());
-        if (rows.isEmpty()) {
-            throw new IOException("The selected file contains no cards.");
+    public static void exportToCSV(CardCatalogue catalogue, List<CollectionCardDetails> cards) throws IOException {
+        List<CollectionCardDetails> saved = readCollection(catalogue);
+        if (!saved.isEmpty() && !saved.equals(cards)) {
+            throw new IOException("The saved collection changed. Import it again before exporting.");
         }
-        writeCollection(COLLECTION_FILE, lines);
-        return rows;
+
+        replaceCollection(cards);
     }
 
-    public static void exportToCSV(Path file, List<CollectionCardDetails> cards) throws IOException {
-        String header = LEGACY_HEADER;
-        for (CollectionCardDetails card : cards) {
-            if (card.getDateAdded() != null) {
-                header = HEADER;
-                break;
-            }
-            if (card.getCondition() != null || card.isHolo() != card.getCard().isHolo()) {
-                header = FINISH_HEADER;
-            }
-        }
+    public static void replaceCollection(List<CollectionCardDetails> cards) throws IOException {
+        writeCollection(formatRows(cards));
+    }
 
-        List<String> lines = new ArrayList<>();
-        lines.add(header);
-        for (CollectionCardDetails card : cards) {
-            lines.add(formatEntry(card, header));
+    public static List<CollectionCardDetails> mergeCollections(List<CollectionCardDetails> current,
+                                                                List<CollectionCardDetails> imported)
+            throws IOException {
+        List<CollectionCardDetails> merged = new ArrayList<>();
+        List<CollectionCardDetails> allRows = new ArrayList<>(current);
+        allRows.addAll(imported);
+        for (CollectionCardDetails incoming : allRows) {
+            int matching = findMatchingEntry(merged, incoming);
+            if (matching < 0) {
+                merged.add(incoming);
+                continue;
+            }
+            CollectionCardDetails existing = merged.get(matching);
+            long quantity = (long) existing.getQuantity() + incoming.getQuantity();
+            if (quantity > Integer.MAX_VALUE) {
+                throw new IOException("The merged quantity is too large for " + existing.getCard().getName() + ".");
+            }
+            merged.set(matching, new CollectionCardDetails(existing.getCard(), (int) quantity,
+                    existing.getCondition(), existing.isHolo(), existing.getDateAdded()));
         }
-        writeCollection(file.toAbsolutePath(), lines);
+        return merged;
+    }
+
+    public static void copyCollectionTo(Path file) throws IOException {
+        if (Files.exists(file) && Files.isSameFile(file, COLLECTION_FILE)) {
+            throw new IOException("Choose a destination other than the current collection file.");
+        }
+        Files.copy(COLLECTION_FILE, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    public static boolean collectionExists() {
+        return Files.exists(COLLECTION_FILE);
     }
 
     public static boolean replaceCardEntries(CardCatalogue catalogue, CardDetails card,
@@ -96,8 +130,41 @@ public class UserFileReader {
         for (CollectionCardDetails entry : replacements) {
             updated.add(formatEntry(entry, HEADER));
         }
-        writeCollection(COLLECTION_FILE, updated);
+        writeCollection(updated);
         return true;
+    }
+
+    private static List<String> formatRows(List<CollectionCardDetails> cards) {
+        String header = LEGACY_HEADER;
+        for (CollectionCardDetails card : cards) {
+            if (card.getDateAdded() != null) {
+                header = HEADER;
+                break;
+            }
+            if (card.getCondition() != null || card.isHolo() != card.getCard().isHolo()) {
+                header = FINISH_HEADER;
+            }
+        }
+
+        List<String> lines = new ArrayList<>();
+        lines.add(header);
+        for (CollectionCardDetails card : cards) {
+            lines.add(formatEntry(card, header));
+        }
+        return lines;
+    }
+
+    private static int findMatchingEntry(List<CollectionCardDetails> entries, CollectionCardDetails target) {
+        for (int index = 0; index < entries.size(); index++) {
+            CollectionCardDetails entry = entries.get(index);
+            if (entry.getCardId().equals(target.getCardId())
+                    && entry.getCondition() == target.getCondition()
+                    && entry.isHolo() == target.isHolo()
+                    && Objects.equals(entry.getDateAdded(), target.getDateAdded())) {
+                return index;
+            }
+        }
+        return -1;
     }
 
     private static List<String> readLines() throws IOException {
@@ -132,7 +199,7 @@ public class UserFileReader {
             List<CardDetails> candidates = cardsByName.getOrDefault(fields[0].trim(), List.of());
             CollectionCardDetails entry = parseEntry(fields, candidates);
             if (entry == null) {
-                throw new IOException("Invalid card at row " + (i + 1) + ".");
+                throw new IOException("Invalid collection entry at row " + (i + 1) + ".");
             }
             if (selected == null || selected.getId().equals(entry.getCardId())) {
                 rows.put(i, entry);
@@ -263,13 +330,13 @@ public class UserFileReader {
         return line;
     }
 
-    private static void writeCollection(Path file, List<String> lines) throws IOException {
-        Files.createDirectories(file.getParent());
+    private static void writeCollection(List<String> lines) throws IOException {
+        Files.createDirectories(COLLECTION_FILE.getParent());
         // Replace the saved file only after the entire new file has been written.
-        Path temporary = Files.createTempFile(file.getParent(), "collection-", ".tmp");
+        Path temporary = Files.createTempFile(COLLECTION_FILE.getParent(), "collection-", ".tmp");
         try {
             Files.write(temporary, lines);
-            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporary, COLLECTION_FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporary);
         }

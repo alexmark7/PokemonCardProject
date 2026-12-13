@@ -64,6 +64,7 @@ final class ViewNavigator {
                 showCatalogue();
                 catalogueController.showNonPokemonCollection();
             });
+            controller.setCollectionChangedAction(catalogueController::refreshCollectionAfterImport);
             controller.setCatalogue(catalogue);
             statisticsController = controller;
             statisticsView = root;

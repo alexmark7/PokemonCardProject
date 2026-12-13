@@ -5,16 +5,22 @@ import javafx.animation.AnimationTimer;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Group;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.ColorInput;
 import javafx.scene.effect.PerspectiveTransform;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -57,6 +63,10 @@ final class HoloSheen extends StackPane {
     private Timeline sweep;
     private Blend reflection;
     private boolean holo;
+    private VBox collectionBadge;
+    private TilePane collectionConditions;
+    private Label collectionTotal;
+    private Tooltip collectionTooltip;
 
     HoloSheen(ImageView image) {
         this(image, 1, false);
@@ -112,6 +122,57 @@ final class HoloSheen extends StackPane {
 
     ImageView image() {
         return image;
+    }
+
+    void setCollectionCount(long count, List<Label> tags, String details) {
+        if (count == 0) {
+            if (collectionBadge != null && collectionBadge.isVisible()) {
+                collectionBadge.setVisible(false);
+                Tooltip.uninstall(this, collectionTooltip);
+                setAccessibleHelp(null);
+            }
+            return;
+        }
+
+        if (collectionBadge == null) {
+            createCollectionBadge();
+        }
+        for (Label tag : tags) {
+            tag.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        }
+        collectionConditions.getChildren().setAll(tags);
+        collectionConditions.setPrefColumns(tags.size());
+        collectionTotal.setText("×" + count);
+        collectionTooltip.setText(details);
+        setAccessibleHelp(details);
+        if (!collectionBadge.isVisible()) {
+            collectionBadge.setVisible(true);
+            Tooltip.install(this, collectionTooltip);
+        }
+    }
+
+    private void createCollectionBadge() {
+        collectionConditions = new TilePane(4, 4);
+        collectionConditions.setAlignment(Pos.CENTER);
+        collectionTotal = new Label();
+        collectionTotal.getStyleClass().add("collection-total");
+        collectionBadge = new VBox(2, collectionConditions, collectionTotal);
+        collectionBadge.getStyleClass().add("collection-count");
+        collectionBadge.setMouseTransparent(true);
+        collectionBadge.setVisible(false);
+        collectionTooltip = new Tooltip();
+
+        // Thumbnails render at twice their displayed size. Move the badge with the artwork.
+        double inset = 16;
+        collectionBadge.maxWidthProperty().bind(image.layoutBoundsProperty()
+                .map(bounds -> Math.max(0, bounds.getWidth() - 2 * inset)));
+        collectionBadge.layoutXProperty().bind(Bindings.createDoubleBinding(
+                () -> image.getLayoutBounds().getMaxX() - collectionBadge.getWidth() - inset,
+                image.layoutBoundsProperty(), collectionBadge.widthProperty()));
+        collectionBadge.layoutYProperty().bind(Bindings.createDoubleBinding(
+                () -> image.getLayoutBounds().getMaxY() - collectionBadge.getHeight() - inset,
+                image.layoutBoundsProperty(), collectionBadge.heightProperty()));
+        artwork.getChildren().add(collectionBadge);
     }
 
     void setHolo(boolean holo) {
