@@ -36,12 +36,17 @@ public class UserFileReader {
         return new ArrayList<>(readRows(readLines(), catalogue, card).values());
     }
 
-    public static void exportToCSV(CardCatalogue catalogue, List<CollectionCardDetails> cards) throws IOException {
-        List<CollectionCardDetails> saved = readCollection(catalogue);
-        if (!saved.isEmpty() && !saved.equals(cards)) {
-            throw new IOException("The saved collection changed. Import it again before exporting.");
+    public static List<CollectionCardDetails> importCollection(CardCatalogue catalogue, Path file) throws IOException {
+        List<String> lines = Files.readAllLines(file);
+        List<CollectionCardDetails> rows = new ArrayList<>(readRows(lines, catalogue, null).values());
+        if (rows.isEmpty()) {
+            throw new IOException("The selected file contains no cards.");
         }
+        writeCollection(COLLECTION_FILE, lines);
+        return rows;
+    }
 
+    public static void exportToCSV(Path file, List<CollectionCardDetails> cards) throws IOException {
         String header = LEGACY_HEADER;
         for (CollectionCardDetails card : cards) {
             if (card.getDateAdded() != null) {
@@ -58,7 +63,7 @@ public class UserFileReader {
         for (CollectionCardDetails card : cards) {
             lines.add(formatEntry(card, header));
         }
-        writeCollection(lines);
+        writeCollection(file.toAbsolutePath(), lines);
     }
 
     public static boolean replaceCardEntries(CardCatalogue catalogue, CardDetails card,
@@ -91,7 +96,7 @@ public class UserFileReader {
         for (CollectionCardDetails entry : replacements) {
             updated.add(formatEntry(entry, HEADER));
         }
-        writeCollection(updated);
+        writeCollection(COLLECTION_FILE, updated);
         return true;
     }
 
@@ -127,7 +132,7 @@ public class UserFileReader {
             List<CardDetails> candidates = cardsByName.getOrDefault(fields[0].trim(), List.of());
             CollectionCardDetails entry = parseEntry(fields, candidates);
             if (entry == null) {
-                throw new IOException("Invalid card at row " + (i + 1) + " in data/collection.csv.");
+                throw new IOException("Invalid card at row " + (i + 1) + ".");
             }
             if (selected == null || selected.getId().equals(entry.getCardId())) {
                 rows.put(i, entry);
@@ -258,13 +263,13 @@ public class UserFileReader {
         return line;
     }
 
-    private static void writeCollection(List<String> lines) throws IOException {
-        Files.createDirectories(COLLECTION_FILE.getParent());
+    private static void writeCollection(Path file, List<String> lines) throws IOException {
+        Files.createDirectories(file.getParent());
         // Replace the saved file only after the entire new file has been written.
-        Path temporary = Files.createTempFile(COLLECTION_FILE.getParent(), "collection-", ".tmp");
+        Path temporary = Files.createTempFile(file.getParent(), "collection-", ".tmp");
         try {
             Files.write(temporary, lines);
-            Files.move(temporary, COLLECTION_FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporary);
         }
