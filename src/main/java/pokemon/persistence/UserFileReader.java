@@ -41,11 +41,7 @@ public class UserFileReader {
         if (lines.isEmpty()) {
             throw new IOException("The selected CSV has no collection header.");
         }
-        List<CollectionCardDetails> rows = new ArrayList<>(readRows(lines, catalogue, null).values());
-        if (rows.isEmpty()) {
-            throw new IOException("The selected file contains no cards.");
-        }
-        return rows;
+        return new ArrayList<>(readRows(lines, catalogue, null).values());
     }
 
     public static List<CollectionCardDetails> readCardEntries(CardCatalogue catalogue, CardDetails card)

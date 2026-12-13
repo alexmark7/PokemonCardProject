@@ -152,9 +152,7 @@ public class StatisticsController {
             showCollectionStatus("The card catalogue is not loaded.");
             return;
         }
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Import collection");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+        FileChooser chooser = collectionChooser("Import Collection");
         File selected = chooser.showOpenDialog(window());
         if (selected == null) {
             return;
@@ -166,9 +164,11 @@ public class StatisticsController {
                 ButtonType replace = new ButtonType("Replace Current File");
                 ButtonType cancel = new ButtonType("Cancel Import", ButtonBar.ButtonData.CANCEL_CLOSE);
                 Alert choice = new Alert(Alert.AlertType.CONFIRMATION,
-                        "A collection file already exists. What would you like to do?",
+                        imported.isEmpty()
+                                ? "Replace Current File will clear your saved collection. What would you like to do?"
+                                : "A collection file already exists. What would you like to do?",
                         merge, replace, cancel);
-                choice.setTitle("Import collection");
+                choice.setTitle("Import Collection");
                 choice.setHeaderText("Collection file already exists");
                 choice.initOwner(window());
                 ButtonType selectedAction = choice.showAndWait().orElse(cancel);
@@ -197,10 +197,8 @@ public class StatisticsController {
             showCollectionStatus("There is no collection to export.");
             return;
         }
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Export collection");
+        FileChooser chooser = collectionChooser("Export Collection");
         chooser.setInitialFileName("collection.csv");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
         File selected = chooser.showSaveDialog(window());
         if (selected == null) {
             return;
@@ -211,6 +209,13 @@ public class StatisticsController {
         } catch (IOException exception) {
             showCollectionStatus("Could not export the collection: " + exception.getMessage());
         }
+    }
+
+    private FileChooser collectionChooser(String title) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        return chooser;
     }
 
     private Window window() {

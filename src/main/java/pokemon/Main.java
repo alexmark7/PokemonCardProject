@@ -5,7 +5,7 @@ import pokemon.presentation.JavaFXUI;
 
 public class Main {
 
-    static void main() {
-        Application.launch(JavaFXUI.class);
+    public static void main(String[] args) {
+        Application.launch(JavaFXUI.class, args);
     }
 }
