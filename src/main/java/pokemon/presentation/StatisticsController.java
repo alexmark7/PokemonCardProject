@@ -320,14 +320,26 @@ public class StatisticsController {
                 fact("Sets completed", number(completed)), fact("Sets in progress", number(started - completed)));
         Map<String, Long> ownedBySeries = new TreeMap<>();
         Map<String, Long> totalBySeries = new TreeMap<>();
+
         for (ExpansionProgress expansion : data.expansions()) {
-            ownedBySeries.merge(expansion.series(), expansion.owned(), Long::sum);
-            totalBySeries.merge(expansion.series(), expansion.total(), Long::sum);
+
+            String series = expansion.series();
+            long owned = ownedBySeries.getOrDefault(series, 0L);
+            long total = totalBySeries.getOrDefault(series, 0L);
+
+            ownedBySeries.put(series, owned + expansion.owned());
+            totalBySeries.put(series, total + expansion.total());
         }
+
         seriesProgress.getChildren().clear();
+
         for (String series : totalBySeries.keySet()) {
-            seriesProgress.getChildren().add(progress(series, ownedBySeries.get(series), totalBySeries.get(series), true));
+            long owned = ownedBySeries.get(series);
+            long total = totalBySeries.get(series);
+
+            seriesProgress.getChildren().add(progress(series, owned, total, true));
         }
+
         if (totalBySeries.isEmpty()) {
             seriesProgress.getChildren().add(muted("No expansions loaded"));
         }
@@ -429,26 +441,57 @@ public class StatisticsController {
             growthCaption.setText("Growth appears when saved copies have an addition date.");
             return;
         }
+
         String range = selection(periodGroup);
-        LocalDate start = switch (range) {
-            case "Month" -> today.withDayOfMonth(1);
-            case "Max" -> history.firstKey();
-            default -> today.withDayOfYear(1);
-        };
-        boolean daily = range.equals("Month") || (range.equals("Max") && ChronoUnit.DAYS.between(start, today) < 60);
-        boolean yearly = range.equals("Max") && ChronoUnit.MONTHS.between(start, today) > 36;
+        LocalDate start = today.withDayOfYear(1);
+
+        if (range.equals("Month")) {
+            start = today.withDayOfMonth(1);
+        } else if (range.equals("Max")) {
+            start = history.firstKey();
+        }
+
+        // Choose a label and a time interval that fit the selected period.
+        boolean daily = range.equals("Month");
+        boolean yearly = false;
+
+        if (range.equals("Max")) {
+            daily = ChronoUnit.DAYS.between(start, today) < 60;
+            yearly = ChronoUnit.MONTHS.between(start, today) > 36;
+        }
+
+        String pattern = "MMM uu";
+
+        if (daily) {
+            pattern = "d MMM";
+        } else if (yearly) {
+            pattern = "uuuu";
+        }
+
+        DateTimeFormatter dates = DateTimeFormatter.ofPattern(pattern, Locale.UK);
+
         XYChart.Series<String, Number> total = new XYChart.Series<>();
         total.setName("Total cards");
+
         XYChart.Series<String, Number> unique = new XYChart.Series<>();
         unique.setName("Unique cards");
-        DateTimeFormatter dates = DateTimeFormatter.ofPattern(daily ? "d MMM" : yearly ? "uuuu" : "MMM uu", Locale.UK);
+
         LocalDate cursor = start;
+
         while (!cursor.isAfter(today)) {
-            LocalDate end = daily ? cursor : yearly ? cursor.withDayOfYear(1).plusYears(1).minusDays(1)
-                    : cursor.withDayOfMonth(1).plusMonths(1).minusDays(1);
+
+            LocalDate end = cursor;
+
+            if (yearly) {
+                end = cursor.withDayOfYear(cursor.lengthOfYear());
+            } else if (!daily) {
+                end = cursor.withDayOfMonth(cursor.lengthOfMonth());
+            }
+
             if (end.isAfter(today)) {
                 end = today;
             }
+
             // Carry the last known total forward across days with no additions.
             Map.Entry<LocalDate, Snapshot> entry = history.floorEntry(end);
             if (entry != null) {
@@ -492,12 +535,12 @@ public class StatisticsController {
     }
 
     private XYChart.Data<String, Number> growthPoint(String date, long count, String summary) {
-        var dot = new Circle(3);
+        Circle dot = new Circle(3);
         dot.getStyleClass().add("stats-growth-dot");
-        var marker = new StackPane(dot);
+        StackPane marker = new StackPane(dot);
         marker.setPrefSize(12, 12);
         marker.setAccessibleRole(AccessibleRole.TEXT);
-        var point = new XYChart.Data<String, Number>(date, count, summary);
+        XYChart.Data<String, Number> point = new XYChart.Data<>(date, count, summary);
         point.setNode(marker);
         return point;
     }
@@ -536,7 +579,10 @@ public class StatisticsController {
     }
 
     private void highlightGrowthDate(String date) {
-        if (Objects.equals(activeGrowthDate, date)) return;
+        if (Objects.equals(activeGrowthDate, date)) {
+            return;
+        }
+
         activeGrowthDate = date;
         for (var series : growthChart.getData()) {
             for (var point : series.getData()) {

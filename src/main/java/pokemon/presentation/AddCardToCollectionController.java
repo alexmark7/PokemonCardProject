@@ -42,6 +42,10 @@ import java.util.Set;
 // Controller for the AddCardToCollection popup.
 public class AddCardToCollectionController {
 
+    // Each condition row stores separate counts for the two finishes.
+    private static final int NORMAL = 0;
+    private static final int HOLO = 1;
+
     private static final double PREVIEW_RENDER_SCALE = 3;
     private static final double PREVIEW_CORNER_RADIUS = 12;
     private static final double TYPE_SYMBOL_SIZE = 15;
@@ -295,64 +299,96 @@ public class AddCardToCollectionController {
     }
 
     private void changeQuantity(ConditionRow row, int delta) {
-        int variant = holoVariant.isSelected() ? 1 : 0;
+
+        int variant = holoVariant.isSelected() ? HOLO : NORMAL;
         row.quantities()[variant] += delta;
+
         addStatus.setText("");
         refreshQuantities();
     }
 
     private void loadQuantities(List<CollectionCardDetails> entries) {
+
         savedEntries = entries;
+
         for (ConditionRow row : conditionRows) {
+
             Arrays.fill(row.saved(), 0);
+
             for (CollectionCardDetails entry : entries) {
+
                 if (entry.getCondition() == row.condition()) {
-                    row.saved()[entry.isHolo() ? 1 : 0] += entry.getQuantity();
+                    int variant = entry.isHolo() ? HOLO : NORMAL;
+                    row.saved()[variant] += entry.getQuantity();
                 }
             }
-            System.arraycopy(row.saved(), 0, row.quantities(), 0, row.saved().length);
+
+            // Start the editable counts at the amounts saved in the file.
+            row.quantities()[NORMAL] = row.saved()[NORMAL];
+            row.quantities()[HOLO] = row.saved()[HOLO];
         }
     }
 
     private void refreshQuantities() {
-        int variant = holoVariant.isSelected() ? 1 : 0;
+
+        int variant = holoVariant.isSelected() ? HOLO : NORMAL;
         long normalTotal = 0;
         long holoTotal = 0;
         long normalSaved = 0;
         long holoSaved = 0;
         boolean changed = false;
         boolean removing = false;
+
         for (ConditionRow row : conditionRows) {
-            long count = row.quantities()[variant];
-            long saved = row.saved()[variant];
-            boolean showRow = row.condition() != null || saved > 0;
-            row.layout().setVisible(showRow);
-            row.layout().setManaged(showRow);
-            row.quantity().setText(displayCount(count));
-            row.owned().setText(displayCount(saved));
-            String conditionName = row.condition() == null ? "Unspecified" : row.condition().toString();
-            row.owned().setAccessibleText(conditionName + " copies owned: " + row.owned().getText());
-            row.minus().setDisable(!collectionReadable || count == 0);
-            row.plus().setDisable(!collectionReadable || (row.condition() == null && count >= saved));
-            normalTotal += row.quantities()[0];
-            holoTotal += row.quantities()[1];
-            normalSaved += row.saved()[0];
-            holoSaved += row.saved()[1];
-            if (!Arrays.equals(row.saved(), row.quantities())) {
+
+            updateConditionRow(row, variant);
+
+            long[] quantities = row.quantities();
+            long[] saved = row.saved();
+
+            normalTotal += quantities[NORMAL];
+            holoTotal += quantities[HOLO];
+            normalSaved += saved[NORMAL];
+            holoSaved += saved[HOLO];
+
+            if (!Arrays.equals(saved, quantities)) {
                 changed = true;
             }
-            if (row.quantities()[0] < row.saved()[0] || row.quantities()[1] < row.saved()[1]) {
+
+            if (quantities[NORMAL] < saved[NORMAL] || quantities[HOLO] < saved[HOLO]) {
                 removing = true;
             }
         }
+
         normalDraftQuantity.setText(displayCount(normalTotal));
         holoDraftQuantity.setText(displayCount(holoTotal));
         normalOwned.setText(displayCount(normalSaved));
         holoOwned.setText(displayCount(holoSaved));
         totalOwned.setText(displayCount(normalSaved + holoSaved));
+
         addButton.setText(removing ? "Update collection" : "Add to collection");
         addButton.setDisable(!collectionReadable || !changed);
         removeAllButton.setDisable(!collectionReadable || savedEntries.isEmpty());
+    }
+
+    private void updateConditionRow(ConditionRow row, int variant) {
+
+        long count = row.quantities()[variant];
+        long saved = row.saved()[variant];
+
+        // Only older collections can have copies without a condition.
+        boolean unspecified = row.condition() == null;
+        boolean showRow = !unspecified || saved > 0;
+        String conditionName = unspecified ? "Unspecified" : row.condition().toString();
+
+        row.layout().setVisible(showRow);
+        row.layout().setManaged(showRow);
+        row.quantity().setText(displayCount(count));
+        row.owned().setText(displayCount(saved));
+        row.owned().setAccessibleText(conditionName + " copies owned: " + row.owned().getText());
+
+        row.minus().setDisable(!collectionReadable || count == 0);
+        row.plus().setDisable(!collectionReadable || (unspecified && count >= saved));
     }
 
     private String displayCount(long count) {
@@ -364,38 +400,61 @@ public class AddCardToCollectionController {
         if (addButton.isDisabled()) {
             return;
         }
+
         List<CollectionCardDetails> replacements = new ArrayList<>();
-        // Undated legacy copies predate tracked additions.
+        LocalDate today = LocalDate.now();
+
+        // When removing copies, keep the oldest ones and their original dates.
         List<CollectionCardDetails> oldestFirst = new ArrayList<>(savedEntries);
         oldestFirst.sort(Comparator.comparing(CollectionCardDetails::getDateAdded,
                 Comparator.nullsFirst(Comparator.naturalOrder())));
-        LocalDate today = LocalDate.now();
-        for (int finish = 0; finish < 2; finish++) {
-            boolean holo = finish == 1;
+
+        for (int variant = NORMAL; variant <= HOLO; variant++) {
             for (ConditionRow row : conditionRows) {
-                long remaining = row.quantities()[finish];
-                for (CollectionCardDetails entry : oldestFirst) {
-                    if (remaining == 0) {
-                        break;
-                    }
-                    if (entry.isHolo() == holo && entry.getCondition() == row.condition()) {
-                        int quantity = (int) Math.min(remaining, entry.getQuantity());
-                        replacements.add(new CollectionCardDetails(card, quantity, row.condition(), holo, entry.getDateAdded()));
-                        remaining -= quantity;
-                    }
-                }
-                while (remaining > 0) {
-                    int quantity = (int) Math.min(remaining, Integer.MAX_VALUE);
-                    replacements.add(new CollectionCardDetails(card, quantity, row.condition(), holo, today));
-                    remaining -= quantity;
-                }
+                replacements.addAll(entriesForRow(row, variant, oldestFirst, today));
             }
         }
+
         if (replacements.isEmpty()) {
             removeAllCopies();
             return;
         }
+
         saveEntries(replacements, "Collection saved.");
+    }
+
+    private List<CollectionCardDetails> entriesForRow(
+            ConditionRow row, int variant, List<CollectionCardDetails> oldestFirst, LocalDate today) {
+
+        List<CollectionCardDetails> entries = new ArrayList<>();
+        long remaining = row.quantities()[variant];
+        boolean holo = variant == HOLO;
+
+        for (CollectionCardDetails entry : oldestFirst) {
+
+            if (remaining == 0) {
+                break;
+            }
+
+            if (entry.isHolo() != holo || entry.getCondition() != row.condition()) {
+                continue;
+            }
+
+            int quantity = (int) Math.min(remaining, entry.getQuantity());
+            entries.add(new CollectionCardDetails(
+                    card, quantity, row.condition(), holo, entry.getDateAdded()));
+
+            remaining -= quantity;
+        }
+
+        // New copies get today's date. Each CSV row can hold one int.
+        while (remaining > 0) {
+            int quantity = (int) Math.min(remaining, Integer.MAX_VALUE);
+            entries.add(new CollectionCardDetails(card, quantity, row.condition(), holo, today));
+            remaining -= quantity;
+        }
+
+        return entries;
     }
 
     @FXML

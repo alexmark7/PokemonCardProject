@@ -122,63 +122,65 @@ public class CardCatalogue {
             List<Integer> retreatCosts
     ) {}
 
+    // Sort a copy so the catalogue keeps its original order.
     public static ArrayList<CardDetails> sortCards(
-            List<CardDetails> cards,
-            String sortBy,
-            boolean ascending
-    ) {
+            List<CardDetails> cards, String sortBy, boolean ascending) {
+
         ArrayList<CardDetails> results = new ArrayList<>(cards);
-
         String sortKey = sortBy.toLowerCase(Locale.ROOT);
-        Comparator<CardDetails> comparator = switch (sortKey) {
-            case "name" ->
-                    Comparator.comparing(CardDetails::getName,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
 
-            case "stage" ->
-                    Comparator.comparing(CardDetails::getEvolutionStage,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
+        Comparator<CardDetails> comparator;
 
-            case "variant" ->
-                    Comparator.comparing(card -> card.isHolo() ? "Holo" : "Normal");
+        switch (sortKey) {
+            case "name":
+                comparator = Comparator.comparing(CardDetails::getName,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-            case "hp" ->
-                    Comparator.comparing(CardDetails::getHp,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
+            case "stage":
+                comparator = Comparator.comparing(CardDetails::getEvolutionStage,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-            case "retreatcost" ->
-                    Comparator.comparing(CardDetails::getRetreatCost,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
+            case "variant":
+                comparator = Comparator.comparing(card -> card.isHolo() ? "Holo" : "Normal");
+                break;
 
-            case "type" ->
-                    Comparator.comparing(CardDetails::getTypesText);
+            case "hp":
+                comparator = Comparator.comparing(CardDetails::getHp,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-            case "expansion" ->
-                    Comparator.comparing(CardDetails::getSetName,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
+            case "retreatcost":
+                comparator = Comparator.comparing(CardDetails::getRetreatCost,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-            case "set" ->
-                    Comparator.comparing(CardDetails::getSetId,
-                            Comparator.nullsFirst(Comparator.naturalOrder()));
+            case "type":
+                comparator = Comparator.comparing(CardDetails::getTypesText);
+                break;
 
-            case "releaseyear", "release year", "release year and number" -> {
-                Comparator<Integer> years = ascending
-                        ? Comparator.naturalOrder() : Comparator.reverseOrder();
-                yield Comparator.comparing(CardDetails::getReleaseYear,
-                                Comparator.nullsLast(years))
-                        .thenComparing(CardDetails::getNumber,
-                                Comparator.nullsLast(CardCatalogue::compareCardNumbers))
-                        .thenComparing(CardDetails::getSetId,
-                                Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER))
-                        .thenComparing(CardDetails::getId,
-                                Comparator.nullsFirst(Comparator.naturalOrder()));
-            }
+            case "expansion":
+                comparator = Comparator.comparing(CardDetails::getSetName,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-            default ->
-                    throw new IllegalArgumentException("Invalid sorting option");
-        };
+            case "set":
+                comparator = Comparator.comparing(CardDetails::getSetId,
+                        Comparator.nullsFirst(Comparator.naturalOrder()));
+                break;
 
-        if (!ascending && !sortKey.startsWith("release")) {
+            case "releaseyear":
+            case "release year":
+            case "release year and number":
+                sortByReleaseYear(results, ascending);
+                return results;
+
+            default:
+                throw new IllegalArgumentException("Invalid sorting option");
+        }
+
+        if (!ascending) {
             comparator = comparator.reversed();
         }
 
@@ -186,17 +188,46 @@ public class CardCatalogue {
         return results;
     }
 
+    // Only the year changes direction. Cards in the same year stay in number order.
+    private static void sortByReleaseYear(List<CardDetails> cards, boolean ascending) {
+
+        Comparator<Integer> yearOrder = Comparator.naturalOrder();
+
+        if (!ascending) {
+            yearOrder = Comparator.reverseOrder();
+        }
+
+        Comparator<CardDetails> byYear = Comparator.comparing(
+                CardDetails::getReleaseYear, Comparator.nullsLast(yearOrder));
+
+        Comparator<CardDetails> byNumber = Comparator.comparing(
+                CardDetails::getNumber, Comparator.nullsLast(CardCatalogue::compareCardNumbers));
+
+        Comparator<CardDetails> bySet = Comparator.comparing(
+                CardDetails::getSetId, Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER));
+
+        Comparator<CardDetails> byId = Comparator.comparing(
+                CardDetails::getId, Comparator.nullsFirst(Comparator.naturalOrder()));
+
+        cards.sort(byYear.thenComparing(byNumber).thenComparing(bySet).thenComparing(byId));
+    }
+
+    // Compare the letters and digits separately so TG2 comes before TG10.
     private static int compareCardNumbers(String first, String second) {
         Matcher firstParts = CARD_NUMBER_PARTS.matcher(first);
         Matcher secondParts = CARD_NUMBER_PARTS.matcher(second);
+
         while (firstParts.find()) {
+
             if (!secondParts.find()) {
                 return 1;
             }
+
             String firstPart = firstParts.group();
             String secondPart = secondParts.group();
             boolean firstNumeric = Character.isDigit(firstPart.charAt(0));
             boolean secondNumeric = Character.isDigit(secondPart.charAt(0));
+
             int comparison;
             if (firstNumeric && secondNumeric) {
                 BigInteger firstNumber = new BigInteger(firstPart);
@@ -205,13 +236,16 @@ public class CardCatalogue {
             } else {
                 comparison = firstPart.compareToIgnoreCase(secondPart);
             }
+
             if (comparison != 0) {
                 return comparison;
             }
         }
+
         if (secondParts.find()) {
             return -1;
         }
+
         return first.compareToIgnoreCase(second);
     }
 

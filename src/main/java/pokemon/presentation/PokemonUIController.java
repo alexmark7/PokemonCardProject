@@ -603,18 +603,39 @@ public class PokemonUIController {
         if (catalogue == null) {
             return;
         }
+
         Map<String, List<CollectionCardDetails>> entriesByCardId = new HashMap<>();
         Set<String> ownedFinishes = new HashSet<>();
         Map<Condition, Set<String>> idsByCondition = new EnumMap<>(Condition.class);
+
         try {
-            for (CollectionCardDetails entry : UserFileReader.readCollection(catalogue)) {
-                entriesByCardId.computeIfAbsent(entry.getCardId(), id -> new ArrayList<>()).add(entry);
-                ownedFinishes.add(WishlistFile.entry(entry.getCardId(), entry.isHolo()));
-                if (entry.getCondition() != null) {
-                    idsByCondition.computeIfAbsent(entry.getCondition(), condition -> new HashSet<>())
-                            .add(entry.getCardId());
+            List<CollectionCardDetails> entries = UserFileReader.readCollection(catalogue);
+
+            for (CollectionCardDetails entry : entries) {
+
+                String cardId = entry.getCardId();
+                Condition condition = entry.getCondition();
+
+                // Keep all copies of the same card together.
+                if (!entriesByCardId.containsKey(cardId)) {
+                    entriesByCardId.put(cardId, new ArrayList<>());
                 }
+
+                entriesByCardId.get(cardId).add(entry);
+                ownedFinishes.add(WishlistFile.entry(cardId, entry.isHolo()));
+
+                // Older collections can have cards without a condition.
+                if (condition == null) {
+                    continue;
+                }
+
+                if (!idsByCondition.containsKey(condition)) {
+                    idsByCondition.put(condition, new HashSet<>());
+                }
+
+                idsByCondition.get(condition).add(cardId);
             }
+
         } catch (IOException exception) {
             System.err.println("Could not read the collection: " + exception.getMessage());
         }
@@ -786,9 +807,12 @@ public class PokemonUIController {
         int rows = (int) ((height + rowGap) / (CARD_HEIGHT + rowGap));
         long availableSlots = (long) columns * rows;
         int cardsPerPage = (int) Math.min(availableSlots, gridCards.size());
-        int pageCount = cardsPerPage == 0 || gridCards.isEmpty()
-                ? 0
-                : 1 + (gridCards.size() - 1) / cardsPerPage;
+
+        int pageCount = 0;
+
+        if (cardsPerPage > 0) {
+            pageCount = (int) Math.ceil((double) gridCards.size() / cardsPerPage);
+        }
 
         currentPage = Math.min(currentPage, Math.max(1, pageCount));
         updatePageButtons(pageCount);
@@ -806,27 +830,7 @@ public class PokemonUIController {
             return;
         }
 
-        // Reuse visible thumbnails, changing their artwork only when the card at that slot changes.
-        while (cardThumbnails.size() < cardCount) {
-            cardThumbnails.add(createThumbnail());
-        }
-        for (int index = 0; index < cardCount; index++) {
-            CardDetails card = gridCards.get(startIndex + index);
-            HoloSheen thumbnail = cardThumbnails.get(index);
-            Node view = thumbnail.view();
-            if (view.getUserData() != card) {
-                setCardPicture(thumbnail, card);
-            }
-            boolean holo = displayHolo(card);
-            boolean owned = wishlistButton.isSelected()
-                    ? collectedFinishes.contains(WishlistFile.entry(card.getId(), holo))
-                    : collectionByCardId.containsKey(card.getId());
-            boolean gray = highlightCollectedRadio.isSelected() && !owned;
-            thumbnail.setHolo(holo);
-            view.setEffect(gray ? missingCardColor : null);
-            view.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
-            updateCollectionBadge(thumbnail, card);
-        }
+        updateThumbnails(startIndex, cardCount);
 
         // Remove empty columns, then round up to include a partly filled last row.
         columns = Math.min(columns, cardCount);
@@ -858,6 +862,48 @@ public class PokemonUIController {
         cardGrid.getChildren().setAll(visibleCards);
     }
 
+    // Reuse the thumbnails when only the filters or the window size change.
+    private void updateThumbnails(int startIndex, int cardCount) {
+
+        while (cardThumbnails.size() < cardCount) {
+            cardThumbnails.add(createThumbnail());
+        }
+
+        for (int index = 0; index < cardCount; index++) {
+
+            CardDetails card = gridCards.get(startIndex + index);
+            HoloSheen thumbnail = cardThumbnails.get(index);
+            Node view = thumbnail.view();
+
+            if (view.getUserData() != card) {
+                setCardPicture(thumbnail, card);
+            }
+
+            boolean holo = displayHolo(card);
+            thumbnail.setHolo(holo);
+
+            // The wishlist tracks normal and holo copies separately.
+            boolean owned;
+
+            if (wishlistButton.isSelected()) {
+                String finish = WishlistFile.entry(card.getId(), holo);
+                owned = collectedFinishes.contains(finish);
+            } else {
+                owned = collectionByCardId.containsKey(card.getId());
+            }
+
+            if (highlightCollectedRadio.isSelected() && !owned) {
+                view.setEffect(missingCardColor);
+                view.setAccessibleText(card.getName() + " (missing)");
+            } else {
+                view.setEffect(null);
+                view.setAccessibleText(card.getName());
+            }
+
+            updateCollectionBadge(thumbnail, card);
+        }
+    }
+
     private void updateCollectionBadge(HoloSheen thumbnail, CardDetails card) {
         if (!collectionButton.isSelected()) {
             thumbnail.setCollectionCount(0, List.of(), null);
@@ -867,13 +913,20 @@ public class PokemonUIController {
         Map<Condition, Long> countsByCondition = new EnumMap<>(Condition.class);
         long total = 0;
         long unspecified = 0;
-        for (CollectionCardDetails entry : collectionByCardId.getOrDefault(card.getId(), List.of())) {
+
+        List<CollectionCardDetails> entries = collectionByCardId.getOrDefault(card.getId(), List.of());
+
+        for (CollectionCardDetails entry : entries) {
+
+            Condition condition = entry.getCondition();
             long quantity = entry.getQuantity();
             total += quantity;
-            if (entry.getCondition() == null) {
+
+            if (condition == null) {
                 unspecified += quantity;
             } else {
-                countsByCondition.merge(entry.getCondition(), quantity, Long::sum);
+                long previous = countsByCondition.getOrDefault(condition, 0L);
+                countsByCondition.put(condition, previous + quantity);
             }
         }
 

@@ -1,12 +1,12 @@
 package pokemon.domain.card;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+// Checks which cards match the filters chosen in the catalogue
 public class CardFilter {
 
     public enum HoloMode {
@@ -52,38 +52,28 @@ public class CardFilter {
     private boolean collectedOnly;
     private CategoryMode categoryMode = CategoryMode.ALL;
 
-    public void setCategoryMode(CategoryMode categoryMode) {
-        this.categoryMode = categoryMode;
-    }
-
     public ArrayList<CardDetails> filterCards(List<CardDetails> cards) {
+
         ArrayList<CardDetails> results = new ArrayList<>();
+
         for (CardDetails card : cards) {
             if (matches(card)) {
                 results.add(card);
             }
         }
+
         return results;
     }
 
+    // Stop as soon as one of the selected filters rules out the card.
     public boolean matches(CardDetails card) {
-        Category category = card.getCategory();
-        if (categoryMode == CategoryMode.POKEMON && category != Category.POKEMON) {
-            return false;
-        }
-        if (categoryMode == CategoryMode.NON_POKEMON && category != Category.TRAINER && category != Category.ENERGY) {
+
+        if (!matchesCategory(card.getCategory())) {
             return false;
         }
 
-        // Search
-        if (!search.isEmpty()) {
-            boolean matchesName = card.getName().toLowerCase(Locale.ROOT).contains(search);
-            boolean matchesNumber = card.getNumber() != null
-                    && card.getNumber().toLowerCase(Locale.ROOT).contains(search);
-
-            if (!matchesName && !matchesNumber) {
-                return false;
-            }
+        if (!matchesSearch(card)) {
+            return false;
         }
 
         if (collectedOnly && !collectedCardIds.contains(card.getId())) {
@@ -94,18 +84,8 @@ public class CardFilter {
             return false;
         }
 
-        if (minCardNumber != null || maxCardNumber != null) {
-            if (card.getNumber() == null) {
-                return false;
-            }
-            try {
-                int cardNumber = Integer.parseInt(card.getNumber().trim());
-                if (!inRange(cardNumber, minCardNumber, maxCardNumber)) {
-                    return false;
-                }
-            } catch (NumberFormatException exception) {
-                return false;
-            }
+        if (!matchesCardNumber(card.getNumber())) {
+            return false;
         }
 
         if (stage != null && stage != card.getEvolutionStage()) {
@@ -115,15 +95,12 @@ public class CardFilter {
         if (holoMode == HoloMode.HOLO_ONLY && !card.hasFinish(true)) {
             return false;
         }
+
         if (holoMode == HoloMode.EXCLUDE_HOLO && !card.hasFinish(false)) {
             return false;
         }
 
-        // Pokemon types
-        List<PokemonType> cardTypes = card.getTypes();
-
-        if (!types.isEmpty()
-                && (cardTypes == null || Collections.disjoint(types, cardTypes))) {
+        if (!matchesType(card.getTypes())) {
             return false;
         }
 
@@ -131,12 +108,10 @@ public class CardFilter {
             return false;
         }
 
-        // Series
         if (series != null && !series.equalsIgnoreCase(card.getSeries())) {
             return false;
         }
 
-        // Rarity
         if (rarity != null && !rarity.equalsIgnoreCase(card.getRarity())) {
             return false;
         }
@@ -144,14 +119,93 @@ public class CardFilter {
         if (!inRange(card.getHp(), minHP, maxHP)) {
             return false;
         }
+
         return inRange(card.getRetreatCost(), minRetreatCost, maxRetreatCost);
     }
 
+    private boolean matchesCategory(Category category) {
+
+        if (categoryMode == CategoryMode.POKEMON) {
+            return category == Category.POKEMON;
+        }
+
+        if (categoryMode == CategoryMode.NON_POKEMON) {
+            return category == Category.TRAINER || category == Category.ENERGY;
+        }
+
+        return true;
+    }
+
+    // The search box accepts both names and card numbers.
+    private boolean matchesSearch(CardDetails card) {
+
+        if (search.isEmpty() || card.getName().toLowerCase(Locale.ROOT).contains(search)) {
+            return true;
+        }
+
+        String number = card.getNumber();
+        return number != null && number.toLowerCase(Locale.ROOT).contains(search);
+    }
+
+    private boolean matchesCardNumber(String number) {
+
+        if (minCardNumber == null && maxCardNumber == null) {
+            return true;
+        }
+
+        if (number == null) {
+            return false;
+        }
+
+        try {
+            int cardNumber = Integer.parseInt(number.trim());
+            return inRange(cardNumber, minCardNumber, maxCardNumber);
+
+        } catch (NumberFormatException e) {
+            // Numbers with letters cannot be compared to a numeric range.
+            return false;
+        }
+    }
+
+    // A card only needs to match one of the selected types.
+    private boolean matchesType(List<PokemonType> cardTypes) {
+
+        if (types.isEmpty()) {
+            return true;
+        }
+
+        if (cardTypes == null) {
+            return false;
+        }
+
+        for (PokemonType type : types) {
+            if (cardTypes.contains(type)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static boolean inRange(Integer value, Integer min, Integer max) {
+
         if (min == null && max == null) {
             return true;
         }
-        return value != null && (min == null || value >= min) && (max == null || value <= max);
+
+        if (value == null) {
+            return false;
+        }
+
+        if (min != null && value < min) {
+            return false;
+        }
+
+        return max == null || value <= max;
+    }
+
+    public void setCategoryMode(CategoryMode categoryMode) {
+        this.categoryMode = categoryMode;
     }
 
     public void setName(String name) {

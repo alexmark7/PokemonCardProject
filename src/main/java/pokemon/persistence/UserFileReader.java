@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 
+// Reads and saves the user's collection, including older CSV formats
 public class UserFileReader {
 
     private static final Path COLLECTION_FILE =
@@ -29,28 +30,39 @@ public class UserFileReader {
     private static final String HEADER = FINISH_HEADER + ";DateAdded";
 
     public static List<CollectionCardDetails> readCollection(CardCatalogue catalogue) throws IOException {
-        return new ArrayList<>(readRows(readLines(), catalogue, null).values());
+        return readCardEntries(catalogue, null);
     }
 
-    public static List<CollectionCardDetails> readImport(CardCatalogue catalogue, Path file)
-            throws IOException {
+    // Passing no card reads the whole collection.
+    public static List<CollectionCardDetails> readCardEntries(
+            CardCatalogue catalogue, CardDetails card) throws IOException {
+
+        List<String> lines = readLines();
+        Map<Integer, CollectionCardDetails> rows = readRows(lines, catalogue, card);
+
+        return new ArrayList<>(rows.values());
+    }
+
+    public static List<CollectionCardDetails> readImport(
+            CardCatalogue catalogue, Path file) throws IOException {
+
         if (collectionExists() && Files.isSameFile(file, COLLECTION_FILE)) {
             throw new IOException("Select a CSV other than the current collection file.");
         }
+
         List<String> lines = Files.readAllLines(file);
+
         if (lines.isEmpty()) {
             throw new IOException("The selected CSV has no collection header.");
         }
-        List<CollectionCardDetails> rows = new ArrayList<>(readRows(lines, catalogue, null).values());
+
+        Map<Integer, CollectionCardDetails> rows = readRows(lines, catalogue, null);
+
         if (rows.isEmpty()) {
             throw new IOException("The selected file contains no cards.");
         }
-        return rows;
-    }
 
-    public static List<CollectionCardDetails> readCardEntries(CardCatalogue catalogue, CardDetails card)
-            throws IOException {
-        return new ArrayList<>(readRows(readLines(), catalogue, card).values());
+        return new ArrayList<>(rows.values());
     }
 
     public static void exportToCSV(CardCatalogue catalogue, List<CollectionCardDetails> cards) throws IOException {
@@ -66,26 +78,45 @@ public class UserFileReader {
         writeCollection(formatRows(cards));
     }
 
-    public static List<CollectionCardDetails> mergeCollections(List<CollectionCardDetails> current,
-                                                                List<CollectionCardDetails> imported)
-            throws IOException {
+    // Combine rows only when the card, condition, finish and date are the same.
+    public static List<CollectionCardDetails> mergeCollections(
+            List<CollectionCardDetails> current,
+            List<CollectionCardDetails> imported) throws IOException {
+
         List<CollectionCardDetails> merged = new ArrayList<>();
         List<CollectionCardDetails> allRows = new ArrayList<>(current);
         allRows.addAll(imported);
+
         for (CollectionCardDetails incoming : allRows) {
-            int matching = findMatchingEntry(merged, incoming);
-            if (matching < 0) {
+
+            int index = findMatchingEntry(merged, incoming);
+
+            if (index < 0) {
                 merged.add(incoming);
                 continue;
             }
-            CollectionCardDetails existing = merged.get(matching);
+
+            CollectionCardDetails existing = merged.get(index);
+
+            // Add as a long first so we can detect a quantity that is too large to save.
             long quantity = (long) existing.getQuantity() + incoming.getQuantity();
+
             if (quantity > Integer.MAX_VALUE) {
-                throw new IOException("The merged quantity is too large for " + existing.getCard().getName() + ".");
+                throw new IOException("The merged quantity is too large for "
+                        + existing.getCard().getName() + ".");
             }
-            merged.set(matching, new CollectionCardDetails(existing.getCard(), (int) quantity,
-                    existing.getCondition(), existing.isHolo(), existing.getDateAdded()));
+
+            CollectionCardDetails combined = new CollectionCardDetails(
+                    existing.getCard(),
+                    (int) quantity,
+                    existing.getCondition(),
+                    existing.isHolo(),
+                    existing.getDateAdded()
+            );
+
+            merged.set(index, combined);
         }
+
         return merged;
     }
 
@@ -100,38 +131,65 @@ public class UserFileReader {
         return Files.exists(COLLECTION_FILE);
     }
 
-    public static boolean replaceCardEntries(CardCatalogue catalogue, CardDetails card,
-                                             List<CollectionCardDetails> expected,
-                                             List<CollectionCardDetails> replacements) throws IOException {
+    public static boolean replaceCardEntries(
+            CardCatalogue catalogue,
+            CardDetails card,
+            List<CollectionCardDetails> expected,
+            List<CollectionCardDetails> replacements) throws IOException {
+
         List<String> lines = readLines();
         Map<Integer, CollectionCardDetails> matching = readRows(lines, catalogue, card);
-        if (!new ArrayList<>(matching.values()).equals(expected)) {
+
+        // Don't overwrite changes made while the card window was open.
+        List<CollectionCardDetails> saved = new ArrayList<>(matching.values());
+
+        if (!saved.equals(expected)) {
             return false;
         }
 
         List<String> updated = new ArrayList<>();
         updated.add(HEADER);
-        boolean upgradeHeader = !lines.isEmpty() && !HEADER.equals(lines.getFirst());
+
+        // Keep all other cards in their original order.
+        boolean oldFormat = !lines.isEmpty() && !HEADER.equals(lines.getFirst());
+
         for (int i = 1; i < lines.size(); i++) {
-            if (!matching.containsKey(i)) {
-                String line = lines.get(i);
-                if (upgradeHeader) {
-                    // Pad legacy rows without inventing a finish, condition, or date.
-                    int columns = line.split(";", -1).length;
-                    if (columns == 3) {
-                        line += ";;;";
-                    } else if (columns == 5) {
-                        line += ";";
-                    }
-                }
-                updated.add(line);
+
+            if (matching.containsKey(i)) {
+                continue;
             }
+
+            String line = lines.get(i);
+
+            if (oldFormat) {
+                line = addMissingColumns(line);
+            }
+
+            updated.add(line);
         }
+
         for (CollectionCardDetails entry : replacements) {
             updated.add(formatEntry(entry, HEADER));
         }
+
         writeCollection(updated);
         return true;
+    }
+
+    // Older files may be missing the finish, condition or date.
+    private static String addMissingColumns(String line) {
+
+        int columns = line.split(";", -1).length;
+
+        if (columns == 3) {
+            return line + ";;;";
+        }
+
+        if (columns == 5) {
+            return line + ";";
+        }
+
+        return line;
     }
 
     private static List<String> formatRows(List<CollectionCardDetails> cards) {
@@ -175,36 +233,59 @@ public class UserFileReader {
         }
     }
 
-    private static Map<Integer, CollectionCardDetails> readRows(List<String> lines, CardCatalogue catalogue,
-                                                               CardDetails selected) throws IOException {
+    // Keep the original line numbers so we can update one card at a time.
+    private static Map<Integer, CollectionCardDetails> readRows(
+            List<String> lines, CardCatalogue catalogue, CardDetails selected) throws IOException {
+
         Map<Integer, CollectionCardDetails> rows = new LinkedHashMap<>();
+
         if (lines.isEmpty()) {
             return rows;
         }
+
         validateHeader(lines);
 
+        // Cards from different sets can share the same name.
         Map<String, List<CardDetails>> cardsByName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
         for (CardDetails card : catalogue.getCards()) {
-            cardsByName.computeIfAbsent(card.getName(), name -> new ArrayList<>()).add(card);
+
+            String name = card.getName();
+
+            if (!cardsByName.containsKey(name)) {
+                cardsByName.put(name, new ArrayList<>());
+            }
+
+            cardsByName.get(name).add(card);
         }
+
         for (int i = 1; i < lines.size(); i++) {
+
             String line = lines.get(i);
+
             if (line.isBlank()) {
                 continue;
             }
+
             String[] fields = line.split(";", -1);
+
             if (selected != null && !couldMatch(fields, selected)) {
                 continue;
             }
-            List<CardDetails> candidates = cardsByName.getOrDefault(fields[0].trim(), List.of());
+
+            String name = fields[0].trim();
+            List<CardDetails> candidates = cardsByName.getOrDefault(name, List.of());
             CollectionCardDetails entry = parseEntry(fields, candidates);
+
             if (entry == null) {
                 throw new IOException("Invalid collection entry at row " + (i + 1) + ".");
             }
+
             if (selected == null || selected.getId().equals(entry.getCardId())) {
                 rows.put(i, entry);
             }
         }
+
         return rows;
     }
 
@@ -219,9 +300,15 @@ public class UserFileReader {
         if (fields.length < 2) {
             return true;
         }
+        String name = fields[0].trim();
         String id = fields[1].trim();
-        return id.equalsIgnoreCase(card.getId()) || (fields[0].trim().equalsIgnoreCase(card.getName())
-                && id.equalsIgnoreCase(card.getNumber()));
+
+        if (id.equalsIgnoreCase(card.getId())) {
+            return true;
+        }
+
+        // Older files used the card number instead of the full ID.
+        return name.equalsIgnoreCase(card.getName()) && id.equalsIgnoreCase(card.getNumber());
     }
 
     // Convert a CSV line into a collection card
@@ -230,11 +317,10 @@ public class UserFileReader {
         if (fields.length != 3 && fields.length != 5 && fields.length != 6) {
             return null;
         }
-        boolean extended = fields.length >= 5;
 
         String cardId = fields[1].trim();
-        String finish = extended ? fields[3].trim() : "";
 
+        // The quantity must be a positive whole number.
         int quantity;
 
         try {
@@ -253,29 +339,37 @@ public class UserFileReader {
             return null;
         }
 
-        boolean holo;
+        // Use the card's default finish when the file does not specify one.
+        boolean holo = card.isHolo();
+        Condition condition = null;
 
-        if (finish.isEmpty()) {
-            holo = card.isHolo();
-        } else if (finish.equalsIgnoreCase("holo")) {
-            holo = true;
-        } else if (finish.equalsIgnoreCase("normal")) {
-            holo = false;
-        } else {
-            return null;
+        if (fields.length >= 5) {
+
+            String finish = fields[3].trim();
+
+            if (finish.equalsIgnoreCase("holo")) {
+                holo = true;
+            } else if (finish.equalsIgnoreCase("normal")) {
+                holo = false;
+            } else if (!finish.isEmpty()) {
+                return null;
+            }
+
+            if (!fields[4].isBlank()) {
+                condition = Condition.parse(fields[4]);
+
+                if (condition == null) {
+                    return null;
+                }
+            }
         }
 
         if (!card.hasFinish(holo)) {
             return null;
         }
 
-        Condition condition = extended ? Condition.parse(fields[4]) : null;
-
-        if (extended && !fields[4].isBlank() && condition == null) {
-            return null;
-        }
-
         LocalDate dateAdded = null;
+
         if (fields.length == 6 && !fields[5].isBlank()) {
             String date = fields[5].trim();
             if (date.length() != 10) {
@@ -307,7 +401,11 @@ public class UserFileReader {
             }
         }
 
-        return ambiguousNumber ? null : numberMatch;
+        if (ambiguousNumber) {
+            return null;
+        }
+
+        return numberMatch;
     }
 
     private static String formatEntry(CollectionCardDetails card, String header) {
