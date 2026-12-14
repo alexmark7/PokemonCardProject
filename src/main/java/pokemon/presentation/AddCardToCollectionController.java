@@ -134,7 +134,7 @@ public class AddCardToCollectionController {
         clip.setArcHeight(arc);
         cardImage.setClip(clip);
         artwork = new HoloSheen(cardImage, PREVIEW_RENDER_SCALE, true);
-        cardImagePane.getChildren().setAll(artwork);
+        cardImagePane.getChildren().setAll(artwork.view());
 
         conditionRows = new ArrayList<>();
         for (Condition condition : Condition.values()) {

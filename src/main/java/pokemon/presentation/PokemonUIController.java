@@ -813,7 +813,8 @@ public class PokemonUIController {
         for (int index = 0; index < cardCount; index++) {
             CardDetails card = gridCards.get(startIndex + index);
             HoloSheen thumbnail = cardThumbnails.get(index);
-            if (thumbnail.getUserData() != card) {
+            Node view = thumbnail.view();
+            if (view.getUserData() != card) {
                 setCardPicture(thumbnail, card);
             }
             boolean holo = displayHolo(card);
@@ -822,8 +823,8 @@ public class PokemonUIController {
                     : collectionByCardId.containsKey(card.getId());
             boolean gray = highlightCollectedRadio.isSelected() && !owned;
             thumbnail.setHolo(holo);
-            thumbnail.setEffect(gray ? missingCardColor : null);
-            thumbnail.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
+            view.setEffect(gray ? missingCardColor : null);
+            view.setAccessibleText(gray ? card.getName() + " (missing)" : card.getName());
             updateCollectionBadge(thumbnail, card);
         }
 
@@ -845,14 +846,16 @@ public class PokemonUIController {
         setUpCardSlots(columns, rows, slotWidth, slotHeight);
 
         // Place cards left to right, filling each row before starting the next.
+        List<Node> visibleCards = new ArrayList<>(cardCount);
         for (int index = 0; index < cardCount; index++) {
-            HoloSheen thumbnail = cardThumbnails.get(index);
+            Node view = cardThumbnails.get(index).view();
             int row = index / columns;
             int column = index % columns;
-            GridPane.setColumnIndex(thumbnail, column);
-            GridPane.setRowIndex(thumbnail, row);
+            GridPane.setColumnIndex(view, column);
+            GridPane.setRowIndex(view, row);
+            visibleCards.add(view);
         }
-        cardGrid.getChildren().setAll(cardThumbnails.subList(0, cardCount));
+        cardGrid.getChildren().setAll(visibleCards);
     }
 
     private void updateCollectionBadge(HoloSheen thumbnail, CardDetails card) {
@@ -939,16 +942,16 @@ public class PokemonUIController {
         roundedClip.setArcHeight(arc);
         thumbnail.setClip(roundedClip);
         HoloSheen artwork = new HoloSheen(thumbnail, THUMBNAIL_RENDER_SCALE, false);
-        artwork.getStyleClass().add("card-thumbnail");
+        artwork.view().getStyleClass().add("card-thumbnail");
         return artwork;
     }
 
     // Show the card artwork or the shared placeholder if the artwork fails to load.
     private void setCardPicture(HoloSheen artwork, CardDetails card) {
         ImageView thumbnail = artwork.image();
-        artwork.setAccessibleText(card.getName());
-        artwork.setUserData(card);
-        artwork.setOnMouseClicked(event -> openCard(card));
+        Node view = artwork.view();
+        view.setUserData(card);
+        view.setOnMouseClicked(event -> openCard(card));
 
         String path = card.getImagePath();
         Image image = PLACEHOLDER_IMAGE_PATH.equals(path) ? placeholderThumbnail : loadThumbnail(path);

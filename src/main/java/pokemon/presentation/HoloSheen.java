@@ -11,6 +11,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.Blend;
@@ -31,7 +32,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
-final class HoloSheen extends StackPane {
+final class HoloSheen {
 
     private static final double MAX_TILT = Math.toRadians(4);
     private static final double TILT_EASING_MILLIS = 100;
@@ -44,6 +45,7 @@ final class HoloSheen extends StackPane {
             new Stop(0.79, Color.web("#F4A9DA", 0.16)),
             new Stop(1, Color.TRANSPARENT));
 
+    private final StackPane container = new StackPane();
     private final ImageView image;
     private final Group artwork;
     private final Rectangle hoverArea = new Rectangle();
@@ -83,21 +85,23 @@ final class HoloSheen extends StackPane {
             image.setFitHeight(image.getFitHeight() * renderScale);
             artwork.getTransforms().add(new Scale(1 / renderScale, 1 / renderScale));
             artwork.setManaged(false);
-            prefWidthProperty().bind(image.layoutBoundsProperty().map(bounds -> bounds.getWidth() / renderScale));
-            prefHeightProperty().bind(image.layoutBoundsProperty().map(bounds -> bounds.getHeight() / renderScale));
+            container.prefWidthProperty().bind(image.layoutBoundsProperty().map(bounds -> bounds.getWidth() / renderScale));
+            container.prefHeightProperty().bind(image.layoutBoundsProperty().map(bounds -> bounds.getHeight() / renderScale));
         }
-        setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
-        setPickOnBounds(false);
+        container.setMaxSize(StackPane.USE_PREF_SIZE, StackPane.USE_PREF_SIZE);
+        container.setPickOnBounds(false);
 
         // Project the clipped artwork inside a stationary pointer target.
         hoverArea.setFill(Color.TRANSPARENT);
         hoverArea.setManaged(false);
-        hoverArea.widthProperty().bind(widthProperty());
-        hoverArea.heightProperty().bind(heightProperty());
+        hoverArea.widthProperty().bind(container.widthProperty());
+        hoverArea.heightProperty().bind(container.heightProperty());
         hoverArea.setOnMouseMoved(event -> {
-            if (getWidth() > 0 && getHeight() > 0) {
-                double x = Math.clamp(2 * event.getX() / getWidth() - 1, -1, 1);
-                double y = Math.clamp(2 * event.getY() / getHeight() - 1, -1, 1);
+            double width = container.getWidth();
+            double height = container.getHeight();
+            if (width > 0 && height > 0) {
+                double x = Math.clamp(2 * event.getX() / width - 1, -1, 1);
+                double y = Math.clamp(2 * event.getY() / height - 1, -1, 1);
                 // Cap the combined tilt so diagonals do not stack both axes at full strength.
                 double angleScale = MAX_TILT / Math.max(1, Math.hypot(x, y));
                 aimTilt(angleScale * x, -angleScale * y);
@@ -105,19 +109,23 @@ final class HoloSheen extends StackPane {
         });
         hoverArea.setOnMouseExited(event -> aimTilt(0, 0));
         hoverArea.hoverProperty().addListener(observable -> updateShimmer());
-        getChildren().addAll(artwork, hoverArea);
+        container.getChildren().addAll(artwork, hoverArea);
         image.layoutBoundsProperty().addListener(observable -> {
             if (artwork.getEffect() != null) {
                 projectArtwork();
             }
         });
 
-        sceneProperty().addListener((observable, oldScene, newScene) -> {
+        container.sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene == null) {
                 resetTilt();
             }
             updateShimmer();
         });
+    }
+
+    Node view() {
+        return container;
     }
 
     ImageView image() {
@@ -128,8 +136,8 @@ final class HoloSheen extends StackPane {
         if (count == 0) {
             if (collectionBadge != null && collectionBadge.isVisible()) {
                 collectionBadge.setVisible(false);
-                Tooltip.uninstall(this, collectionTooltip);
-                setAccessibleHelp(null);
+                Tooltip.uninstall(container, collectionTooltip);
+                container.setAccessibleHelp(null);
             }
             return;
         }
@@ -144,10 +152,10 @@ final class HoloSheen extends StackPane {
         collectionConditions.setPrefColumns(tags.size());
         collectionTotal.setText("×" + count);
         collectionTooltip.setText(details);
-        setAccessibleHelp(details);
+        container.setAccessibleHelp(details);
         if (!collectionBadge.isVisible()) {
             collectionBadge.setVisible(true);
-            Tooltip.install(this, collectionTooltip);
+            Tooltip.install(container, collectionTooltip);
         }
     }
 
@@ -209,7 +217,7 @@ final class HoloSheen extends StackPane {
         if (sweep == null) {
             return;
         }
-        if (holo && getScene() != null && (animateFoilAtRest || hoverArea.isHover())) {
+        if (holo && container.getScene() != null && (animateFoilAtRest || hoverArea.isHover())) {
             sweep.play();
         } else {
             // Preserve this card's visible gleam until its next hover.
