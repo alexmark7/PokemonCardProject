@@ -28,6 +28,7 @@ bin/
 .DS_Store
 
 ### Local-only project files ###
+/runtime/
 /backup/
 /src/test/
 /data/wishlist.csv
