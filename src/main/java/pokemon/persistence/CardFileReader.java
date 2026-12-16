@@ -17,9 +17,6 @@ import java.util.Map;
 // Loads cards from a CSV file into a catalogue
 public class CardFileReader {
 
-    private static final String PLACEHOLDER_IMAGE_PATH =
-            "data/pokemon-card-images/placeholder.jpg";
-
     private static final String HEADER =
             "id,name,number,setId,setName,series,category,hp,types,"
                     + "evolutionStage,retreatCost,rarity,variants,imagePath,releaseYear";
@@ -130,7 +127,7 @@ public class CardFileReader {
                 String imagePath = values[13].trim();
 
                 if (imagePath.isBlank()) {
-                    imagePath = PLACEHOLDER_IMAGE_PATH;
+                    imagePath = AppData.PLACEHOLDER;
                 } else {
                     imagePath = path.getParent().resolve(imagePath).toString();
                 }

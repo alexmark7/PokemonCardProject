@@ -43,6 +43,7 @@ import pokemon.domain.card.Expansion;
 import pokemon.domain.card.PokemonType;
 import pokemon.domain.collection.CollectionCardDetails;
 import pokemon.domain.collection.Condition;
+import pokemon.persistence.AppData;
 import pokemon.persistence.UserFileReader;
 import pokemon.persistence.WishlistFile;
 
@@ -61,7 +62,7 @@ import java.util.Set;
 
 public class PokemonUIController {
 
-    private static final String PLACEHOLDER_IMAGE_PATH = "data/pokemon-card-images/placeholder.jpg";
+    private static final String PLACEHOLDER_IMAGE_PATH = AppData.PLACEHOLDER;
     private static final int MIN_CARD_COLUMNS = 3;
     private static final int MIN_CARD_ROWS = 2;
     private static final int VISIBLE_PAGE_SLOTS = 7;

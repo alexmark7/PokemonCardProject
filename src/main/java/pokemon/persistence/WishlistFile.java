@@ -4,14 +4,13 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
 public class WishlistFile {
 
-    private static final Path FILE = Paths.get("data/wishlist.csv");
+    private static final Path FILE = AppData.DIRECTORY.resolve("wishlist.csv");
 
     public static String entry(String cardId, boolean holo) {
         if (holo) {

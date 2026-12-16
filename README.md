@@ -1,6 +1,6 @@
 # Pokémon Collector
 
-Clone this repository and keep `collector.jar`, the launchers and `data/` together in a writable folder.
+The app is in [PokemonCollector/](PokemonCollector/). Copy that entire folder to a writable location and open it. The launchers, `collector.jar` and `data/` must stay together. The source and build folders are not required.
 
 Install [Liberica JDK 26 **Full**](https://bell-sw.com/pages/downloads/) for your operating system and processor. The Full edition includes JavaFX. Set `JAVA_HOME` to its installation directory or make it your default Java. On Linux, the launcher also checks IntelliJ's `~/.jdks/liberica-full-26*` installations.
 
@@ -20,4 +20,4 @@ The EXE needs Windows Java, even under Wine. Download the [Azul Zulu 26 Windows 
 
 ## Rebuild
 
-On Linux with a JavaFX-enabled JDK 26 on `PATH`, MinGW-w64 and ImageMagick installed, run `./packaging/build.sh` to rebuild `collector.jar` and `PokemonCollector.exe`.
+From the repository root on Linux with a JavaFX-enabled JDK 26 on `PATH`, MinGW-w64 and ImageMagick installed, run `./packaging/build.sh` to rebuild `collector.jar` and `PokemonCollector.exe` inside `PokemonCollector/`.

@@ -28,8 +28,8 @@ bin/
 .DS_Store
 
 ### Local-only project files ###
-/runtime/
+/PokemonCollector/runtime/
 /backup/
 /src/test/
-/data/wishlist.csv
+/PokemonCollector/data/wishlist.csv
 

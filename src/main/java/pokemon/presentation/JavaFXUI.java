@@ -11,10 +11,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import pokemon.domain.card.CardCatalogue;
+import pokemon.persistence.AppData;
 import pokemon.persistence.CardFileReader;
 
 import java.io.IOException;
-import java.nio.file.Path;
 
 public class JavaFXUI extends Application {
 
@@ -25,7 +25,7 @@ public class JavaFXUI extends Application {
     // Read the card file before opening the window.
     @Override
     public void init() {
-        catalogue = CardFileReader.load("data/cards.csv");
+        catalogue = CardFileReader.load(AppData.DIRECTORY.resolve("cards.csv").toString());
     }
 
     @Override
@@ -38,7 +38,7 @@ public class JavaFXUI extends Application {
 
         stage.setTitle("Pokémon Collector");
         // Set the Poké Ball icon for the window and taskbar.
-        stage.getIcons().add(new Image(Path.of("data/app-icon.png").toUri().toString()));
+        stage.getIcons().add(new Image(AppData.DIRECTORY.resolve("app-icon.png").toUri().toString()));
 
         // Scale the active view uniformly as the window grows.
         Scale uiScale = new Scale(UI_SCALE, UI_SCALE);

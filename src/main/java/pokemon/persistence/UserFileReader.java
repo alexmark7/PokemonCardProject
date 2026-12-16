@@ -23,7 +23,7 @@ import java.util.TreeMap;
 public class UserFileReader {
 
     private static final Path COLLECTION_FILE =
-            Path.of("data/collection.csv");
+            AppData.DIRECTORY.resolve("collection.csv");
 
     private static final String LEGACY_HEADER = "Name;CardNumber;Quantity";
     private static final String FINISH_HEADER = LEGACY_HEADER + ";Finish;Condition";

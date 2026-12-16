@@ -3,7 +3,7 @@
     <option name="MAIN_CLASS_NAME" value="pokemon.presentation.JavaFXUI" />
     <module name="PokemonProject" />
     <option name="VM_PARAMETERS" value="--enable-native-access=javafx.graphics" />
-    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/PokemonCollector" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>
